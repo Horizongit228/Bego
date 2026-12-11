@@ -1,2 +1,2 @@
-# Bego 0.2.0
-Fabric 1.21.1 / Java 21. Eight 2x4 brick slots per block, one horizontal layer. Right-click a brick side with another brick to fill an adjacent slot; empty-hand right-click removes a piece. Break the whole block to collect all pieces. Experimental; no rotation or vertical sub-block stacking yet.
+# Bego 0.3.0
+Minecraft 1.21.1 Fabric, Java 21. Original BEGO pixel lettering. 1408 catalog variants (16 colors, 18 sizes, five shapes with invalid slopes/steps excluded). Catalog parts currently occupy individual Minecraft block positions; the original red 2x4 brick retains eight-slot multipart construction. Slopes are stepped approximations. Build requires Python 3 for generated resources.

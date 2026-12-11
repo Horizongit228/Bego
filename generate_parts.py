@@ -1,0 +1,52 @@
+import json, pathlib, struct, zlib
+root=pathlib.Path('src/main/resources')
+colors=["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"]
+sizes=[[1,1],[1,2],[1,3],[1,4],[1,6],[1,8],[2,2],[2,3],[2,4],[2,6],[2,8],[3,3],[4,4],[4,6],[4,8],[6,6],[6,8],[8,8]]
+types=["brick","plate","tile","step","slope"]
+def put(path,obj):
+ p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=False),encoding='utf-8')
+def png(path):
+ # Original 3x5 pixel lettering, transparent background not required.
+ glyphs=['110 101 110 101 110','111 100 110 100 111','111 100 101 101 111','111 101 101 101 111']
+ rows=[b'\x00'+bytes(v for x in range(32) for v in ((255,255,255,255) if 8<=y<23 and 2<=x<30 and (x-2)//7<4 and (x-2)%7<6 and glyphs[(x-2)//7].split()[(y-8)//3][((x-2)%7)//2]=='1' else (90,90,90,255))) for y in range(32)]
+ def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+ p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',32,32,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
+png('assets/bego/textures/block/logo.png')
+faces={k:{'texture':'#all'} for k in ['north','south','east','west','up','down']}
+def box(a,b,stud=False):
+ f=dict(faces)
+ if stud:f['up']={'texture':'#logo','uv':[0,0,16,16]}
+ return {'from':a,'to':b,'faces':f}
+langs={l:json.loads((root/f'assets/bego/lang/{l}.json').read_text(encoding='utf-8')) for l in ['en_us','ru_ru']}
+for color in colors:
+ for w,d in sizes:
+  for t in types:
+   if t in ['step','slope'] and d<2:continue
+   name=f'{t}_{w}x{d}_{color}';x,z=8-w,8-d;h=3 if t=='brick' else 1
+   els=[box([x,0,z],[x+2*w,h,z+2*d])]
+   if t in ['step','slope']:
+    for j in range(d):
+     top=(3 if j>=d//2 else 1) if t=='step' else 1+2*j/(d-1)
+     if top>1:els.append(box([x,1,z+2*j],[x+2*w,top,z+2*j+2]))
+   if t in ['brick','plate']:
+    for i in range(w):
+     for j in range(d):els.append(box([x+2*i+.3,h,z+2*j+.3],[x+2*i+1.7,h+.8,z+2*j+1.7],True))
+   else:
+    # small brand tile on the top surface of the last row
+    top=3 if t in ['step','slope'] else h
+    els.append(box([x+.2,top,z+2*d-1.8],[x+1.8,top+.02,z+2*d-.2],True))
+   put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'minecraft:block/{color}_concrete','particle':f'minecraft:block/{color}_concrete','logo':'bego:block/logo'},'elements':els})
+   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}'})
+   put(f'assets/bego/blockstates/{name}.json',{'variants':{'':{'model':f'bego:block/{name}'}}})
+   put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
+   langs['en_us'][f'block.bego.{name}']=f'Bego {color.replace("_"," ")} {t} {w}x{d}'
+   langs['ru_ru'][f'block.bego.{name}']=f'Bego '+{'brick':'кирпич','plate':'пластина','tile':'плитка','step':'ступень','slope':'скос'}[t]+f' {w}x{d} ({color})'
+for l,data in langs.items():put(f'assets/bego/lang/{l}.json',data)
+for p in (root/'assets/bego/models/block').glob('slot*.json'):
+ m=json.loads(p.read_text());m['textures']['logo']='bego:block/logo'
+ for e in m['elements'][1:]:e['faces']['up']={'texture':'#logo','uv':[0,0,16,16]}
+ put(str(p.relative_to(root)),m)
+p=root/'assets/bego/models/block/brick.json'
+m=json.loads(p.read_text());m['textures']['logo']='bego:block/logo'
+for e in m['elements'][1:]:e['faces']['up']={'texture':'#logo','uv':[0,0,16,16]}
+put(str(p.relative_to(root)),m)
