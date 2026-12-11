@@ -12,6 +12,19 @@ public class Assembly extends BlockEntity {
   public boolean owner(){return x>=0&&x<16&&y>=0&&y<16&&z>=0&&z<16;}
  }
  public final List<Piece> pieces=new ArrayList<>();
+ private net.minecraft.util.shape.VoxelShape outline;
+ private List<Piece> renderPieces;
+ private final Map<Piece,net.minecraft.util.shape.VoxelShape> clippedCache=new HashMap<>();
+ private long revision;
+ public long revision(){return revision;}
+ public net.minecraft.util.shape.VoxelShape clipped(Piece p){return clippedCache.computeIfAbsent(p,BuildEngine::clipped);}
+ public net.minecraft.util.shape.VoxelShape outline(){
+  if(outline==null){var s=net.minecraft.util.shape.VoxelShapes.empty();for(Piece p:pieces)s=net.minecraft.util.shape.VoxelShapes.union(s,clipped(p));outline=s.simplify();}
+  return outline;
+ }
+ public List<Piece> renderPieces(){if(renderPieces==null)renderPieces=pieces.stream().filter(Piece::owner).toList();return renderPieces;}
+ private void invalidate(){outline=null;renderPieces=null;clippedCache.clear();revision++;}
+
  public Assembly(BlockPos pos,BlockState state){super(Bego.ASSEMBLY_TYPE,pos,state);}
  @Override protected void writeNbt(NbtCompound n,RegistryWrapper.WrapperLookup lookup){
   super.writeNbt(n,lookup); NbtList list=new NbtList();
@@ -20,8 +33,9 @@ public class Assembly extends BlockEntity {
  @Override protected void readNbt(NbtCompound n,RegistryWrapper.WrapperLookup lookup){
   super.readNbt(n,lookup);pieces.clear();NbtList list=n.getList("pieces",10);
   for(int i=0;i<list.size();i++){NbtCompound a=list.getCompound(i);int[] b=a.getIntArray("box");if(b.length==6)pieces.add(new Piece(a.containsUuid("id")?a.getUuid("id"):UUID.randomUUID(),NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(),a.getCompound("state")),b[0],b[1],b[2],b[3],b[4],b[5]));}
+  invalidate();
  }
  @Override public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup lookup){return createNbt(lookup);}
  @Override public BlockEntityUpdateS2CPacket toUpdatePacket(){return BlockEntityUpdateS2CPacket.create(this);}
- public void sync(){markDirty();if(world!=null)world.updateListeners(pos,getCachedState(),getCachedState(),Block.NOTIFY_ALL);}
+ public void sync(){invalidate();markDirty();if(world!=null)world.updateListeners(pos,getCachedState(),getCachedState(),Block.NOTIFY_ALL);}
 }

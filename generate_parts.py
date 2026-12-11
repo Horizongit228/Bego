@@ -4,14 +4,14 @@ colors=["white","orange","magenta","light_blue","yellow","lime","pink","gray","l
 sizes=[[1,1],[1,2],[1,3],[1,4],[1,6],[1,8],[2,2],[2,3],[2,4],[2,6],[2,8],[3,3],[4,4],[4,6],[4,8],[6,6],[6,8],[8,8]]
 types=["brick","plate","tile","step","slope"]
 def put(path,obj):
- p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=False),encoding='utf-8')
+ p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
 def png(path):
  # Original 3x5 pixel lettering, transparent background not required.
  glyphs=['110 101 110 101 110','111 100 110 100 111','111 100 101 101 111','111 101 101 101 111']
  rows=[b'\x00'+bytes(v for x in range(32) for v in ((255,255,255,255) if 8<=y<23 and 2<=x<30 and (x-2)//7<4 and (x-2)%7<6 and glyphs[(x-2)//7].split()[(y-8)//3][((x-2)%7)//2]=='1' else (90,90,90,255))) for y in range(32)]
  def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
  p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',32,32,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
-png('assets/bego/textures/block/logo.png')
+
 palette=['f1f1ec','ef8424','c54ba6','69b9e9','f6cf32','8bc53e','ed94b4','4d5056','b1b5b7','169ca5','7948b6','315fc2','805137','3b914c','d52c32','25272d']
 def plastic(color,hexcode):
  rgb=tuple(bytes.fromhex(hexcode))
@@ -56,7 +56,9 @@ for color in colors:
     # small brand tile on the top surface of the last row
     top=3 if t in ['step','slope'] else h
     els.append(box([x+.2,top,z+2*d-1.8],[x+1.8,top+.02,z+2*d-.2],True))
-   put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo'},'elements':els})
+   geom=f'{t}_{w}x{d}'
+   if color==colors[0]:put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els})
+   put(f'assets/bego/models/block/{name}.json',{'parent':f'bego:block/geometry/{geom}','textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo'}})
    put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':{'rotation':[30,225,0],'translation':[0,(8-h/2)*min(3.2,12/max(2*w,2*d,4)),0],'scale':[min(3.2,12/max(2*w,2*d,4))]*3},'ground':{'translation':[0,3,0],'scale':[0.7]*3},'fixed':{'rotation':[0,180,0],'translation':[0,4,0],'scale':[1.2]*3}}})
    put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={direction}':{'model':f'bego:block/{name}','y':angle} for direction,angle in [('north',0),('east',90),('south',180),('west',270)]}})
    put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})

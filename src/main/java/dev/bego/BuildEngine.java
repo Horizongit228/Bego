@@ -36,7 +36,7 @@ public final class BuildEngine {
    if(!world.isInBuildLimit(pos)||!world.getWorldBorder().contains(pos)||!world.isChunkLoaded(pos)||!world.canPlayerModifyAt(player,pos))return false;
    BlockState old=world.getBlockState(pos);VoxelShape candidate=clipped(plan.local(pos,new UUID(0,0)));
    if(candidate.isEmpty())continue;
-   if(world.getBlockEntity(pos) instanceof Assembly a){for(var p:a.pieces)if(VoxelShapes.matchesAnywhere(candidate,clipped(p),BooleanBiFunction.AND))return false;}
+   if(world.getBlockEntity(pos) instanceof Assembly a){if(VoxelShapes.matchesAnywhere(candidate,a.outline(),BooleanBiFunction.AND))return false;}
    else if(old.getBlock() instanceof CatalogBlock){if(VoxelShapes.matchesAnywhere(candidate,clipped(standalone(old)),BooleanBiFunction.AND))return false;}
    else if(!old.isAir())return false;
   }return true;
