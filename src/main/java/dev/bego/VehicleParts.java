@@ -17,6 +17,7 @@ public final class VehicleParts {
  private static void part(String name,int w,int d,int h){
   Identifier id=Identifier.of("bego",name);
   Block b=Registry.register(Registries.BLOCK,id,new CatalogBlock(AbstractBlock.Settings.create().strength(.5f).nonOpaque(),w,d,h,"mechanical"));
+  if(name.equals("axle"))((CatalogBlock)b).markAxle();
   Item i=Registry.register(Registries.ITEM,id,new BlockItem(b,new Item.Settings()));BegoGroups.add("mechanics",i);
  }
  static boolean wheel(BlockState state){String k=kind(state);return k.equals("wheel")||k.startsWith("wheel_");}

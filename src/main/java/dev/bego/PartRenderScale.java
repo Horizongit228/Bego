@@ -3,7 +3,7 @@ import net.minecraft.block.BlockState;
 import net.minecraft.client.util.math.MatrixStack;
 public final class PartRenderScale{
  public static void apply(MatrixStack m,BlockState state,int w,int h,int d){
-  if(!VehicleParts.kind(state).equals("axle")||!(state.getBlock() instanceof CatalogBlock cb))return;
-  int[] base=cb.dimensions(state);m.translate(.5,0,.5);m.scale(w/(float)base[0],h/(float)base[1],d/(float)base[2]);m.translate(-.5,0,-.5);
+  if(!(state.getBlock() instanceof CatalogBlock cb)||!cb.isAxle())return;
+  int bw=cb.width(state),bh=cb.height(),bd=cb.depth(state);if(w==bw&&h==bh&&d==bd)return;m.translate(.5,0,.5);m.scale(w/(float)bw,h/(float)bh,d/(float)bd);m.translate(-.5,0,-.5);
  }
 }

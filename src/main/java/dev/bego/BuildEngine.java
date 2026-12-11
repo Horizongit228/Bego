@@ -17,15 +17,12 @@ public final class BuildEngine {
  }
  public static BlockState oriented(CatalogBlock cb,PlayerEntity player,int turns){return cb.getDefaultState().with(CatalogBlock.FACING,BlockRotation.values()[Math.floorMod(turns,4)].rotate(player.getHorizontalFacing()));}
  public static Plan plan(World world,BlockHitResult hit,BlockState part,boolean snap){
-  if(VehicleParts.kind(part).equals("axle")){
-   var wheel=target(world,hit);
-   if(wheel!=null&&VehicleParts.wheel(wheel.state()))return AxleFit.plan(world,hit,wheel,part);
-  }
+  Assembly.Piece target=target(world,hit);
+  if(((CatalogBlock)part.getBlock()).isAxle()&&target!=null&&VehicleParts.wheel(target.state()))return AxleFit.plan(world,hit,target,part);
   int[] dims=((CatalogBlock)part.getBlock()).dimensions(part);int w=dims[0],h=dims[1],d=dims[2];Vec3d v=hit.getPos();Direction side=hit.getSide();
   int x=snap?(int)Math.round(v.x*8-w/4.0)*2:(int)Math.round(v.x*16-w/2.0),y=(int)Math.round(v.y*16),z=snap?(int)Math.round(v.z*8-d/4.0)*2:(int)Math.round(v.z*16-d/2.0);
   switch(side){case EAST->x=(int)Math.round(v.x*16);case WEST->x=(int)Math.round(v.x*16)-w;case UP->y=(int)Math.round(v.y*16);case DOWN->y=(int)Math.round(v.y*16)-h;case SOUTH->z=(int)Math.round(v.z*16);case NORTH->z=(int)Math.round(v.z*16)-d;}
   BlockPos pos=hit.getBlockPos();
-  Assembly.Piece target=target(world,hit);
   if(target!=null){
    int ax=pos.getX()*16+target.x(),ay=pos.getY()*16+target.y(),az=pos.getZ()*16+target.z();
    // Top of the base body, rather than the top of the decorative connector.
@@ -53,16 +50,29 @@ public final class BuildEngine {
   if(state.getBlock() instanceof CatalogBlock)return standalone(state);
   if(world.getBlockEntity(pos) instanceof Assembly a){
    Vec3d v=hit.getPos().subtract(Vec3d.of(pos)).subtract(hit.getSide().getOffsetX()*.0001,hit.getSide().getOffsetY()*.0001,hit.getSide().getOffsetZ()*.0001);
-   for(var p:a.pieces)for(var box:a.clipped(p).getBoundingBoxes())if(box.contains(v))return p;
+   return a.hit(v);
   }return null;
  }
  public static VoxelShape shape(Assembly.Piece p){
   if(!(p.state().getBlock() instanceof CatalogBlock cb))return VoxelShapes.empty();
-  if(VehicleParts.kind(p.state()).equals("axle"))return VoxelShapes.cuboid(p.x()/16.0,p.y()/16.0,p.z()/16.0,(p.x()+p.w())/16.0,(p.y()+p.h())/16.0,(p.z()+p.d())/16.0);
+  if(cb.isAxle())return VoxelShapes.cuboid(p.x()/16.0,p.y()/16.0,p.z()/16.0,(p.x()+p.w())/16.0,(p.y()+p.h())/16.0,(p.z()+p.d())/16.0);
   return cb.body(p.state()).offset((p.x()-8+p.w()/2.0)/16.0,p.y()/16.0,(p.z()-8+p.d()/2.0)/16.0);
  }
+ // Keyed by the shared geometry identity, not UUID or color. Per-thread bounded cache.
+ private record ClipKey(VoxelShape geometry,int x,int y,int z,int w,int h,int d){}
+ private static final int CLIP_LIMIT=2048;
+ private static final ThreadLocal<LinkedHashMap<ClipKey,VoxelShape>> CLIPS=ThreadLocal.withInitial(()->new LinkedHashMap<>(256,.75f,true){
+  @Override protected boolean removeEldestEntry(Map.Entry<ClipKey,VoxelShape> e){return size()>CLIP_LIMIT;}
+ });
  public static VoxelShape clipped(Assembly.Piece p){
-  VoxelShape[] out={VoxelShapes.empty()};shape(p).forEachBox((a,b,c,d,e,f)->{double x=Math.max(0,a),y=Math.max(0,b),z=Math.max(0,c),u=Math.min(1,d),v=Math.min(1,e),w=Math.min(1,f);if(x<u&&y<v&&z<w)out[0]=VoxelShapes.union(out[0],VoxelShapes.cuboid(x,y,z,u,v,w));});return out[0];
+  if(!(p.state().getBlock() instanceof CatalogBlock cb))return VoxelShapes.empty();
+  ClipKey key=new ClipKey(cb.isAxle()?null:cb.body(p.state()),p.x(),p.y(),p.z(),p.w(),p.h(),p.d());
+  var cache=CLIPS.get();VoxelShape result=cache.get(key);if(result!=null)return result;
+  VoxelShape s=shape(p);
+  if(s.isEmpty())result=s;
+  else if(p.x()>=0&&p.y()>=0&&p.z()>=0&&p.x()+p.w()<=16&&p.y()+p.h()<=16&&p.z()+p.d()<=16)result=s;
+  else result=VoxelShapes.combineAndSimplify(s,VoxelShapes.fullCube(),BooleanBiFunction.AND);
+  cache.put(key,result);return result;
  }
  static Assembly.Piece standalone(BlockState s){int[] d=((CatalogBlock)s.getBlock()).dimensions(s);return new Assembly.Piece(s,8-d[0]/2,0,8-d[2]/2,d[0],d[1],d[2]);}
  public static boolean isTile(BlockState state){return state.getBlock() instanceof CatalogBlock cb&&cb.isSmoothTile();}

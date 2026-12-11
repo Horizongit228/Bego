@@ -4,7 +4,8 @@ colors=["white","orange","magenta","light_blue","yellow","lime","pink","gray","l
 sizes=[[1,5],[1,7],[2,5],[2,7],[3,4],[3,5],[3,6],[3,8],[4,5],[4,7],[5,5],[5,6],[5,8],[6,7],[7,7],[7,8],[1,1],[1,2],[1,3],[1,4],[1,6],[1,8],[2,2],[2,3],[2,4],[2,6],[2,8],[3,3],[4,4],[4,6],[4,8],[6,6],[6,8],[8,8]]
 types=["brick","plate","tile","step","slope"]
 def put(path,obj):
- p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+ p=root/path;p.parent.mkdir(parents=True,exist_ok=True);data=json.dumps(obj,ensure_ascii=False,separators=(',',':'))
+ if not p.exists() or p.read_text(encoding='utf-8')!=data:p.write_text(data,encoding='utf-8')
 def png(path):
  # Original 3x5 pixel lettering, transparent background not required.
  glyphs=['110 101 110 101 110','111 100 110 100 111','111 100 101 101 111','111 101 101 101 111']
@@ -44,31 +45,35 @@ def gui_transform(w,d,top):
  return {'rotation':[30,225,0],'translation':[0,round(center*math.cos(math.pi/6)*scale,4),round(center*math.sin(math.pi/6)*scale,4)],'scale':[round(scale,4)]*3}
 ru_colors=['белый','оранжевый','пурпурный','голубой','жёлтый','лаймовый','розовый','серый','светло-серый','бирюзовый','фиолетовый','синий','коричневый','зелёный','красный','чёрный']
 langs={l:json.loads((root/f'assets/bego/lang/{l}.json').read_text(encoding='utf-8')) for l in ['en_us','ru_ru']}
-for color in colors:
- for w,d in sizes:
-  for t in types:
+for w,d in sizes:
+ for t in types:
+  if t in ['step','slope'] and d<2:continue
+  # Build geometry once; color variants share this model and display transform.
+  for color in colors:
    if t in ['step','slope'] and d<2:continue
    name=f'{t}_{w}x{d}_{color}';x,z=8-w,8-d;h=3 if t=='brick' else 1
-   els=[box([x,0,z],[x+2*w,h,z+2*d])]
-   if t in ['step','slope']:
-    for j in range(d):
-     top=(3 if j>=d//2 else 1) if t=='step' else 1+2*j/(d-1)
-     if top>1:els.append(box([x,1,z+2*j],[x+2*w,top,z+2*j+2]))
-   if t in ['brick','plate']:
-    for i in range(w):
-     for j in range(d):
-      a,b=x+2*i,z+2*j
-      els.append(box([a+.3,h,b+.5],[a+1.7,h+.8,b+1.5],True))
-      els.append(box([a+.5,h,b+.3],[a+1.5,h+.8,b+.5],False))
-      els.append(box([a+.5,h,b+1.5],[a+1.5,h+.8,b+1.7],False))
-   else:
-    # small brand tile on the top surface of the last row
-    top=3 if t in ['step','slope'] else h
-    els.append(box([x+.2,top,z+2*d-1.8],[x+1.8,top+.02,z+2*d-.2],True))
    geom=f'{t}_{w}x{d}'
-   if color==colors[0]:put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els})
+   if color==colors[0]:
+    els=[box([x,0,z],[x+2*w,h,z+2*d])]
+    if t in ['step','slope']:
+     for j in range(d):
+      top=(3 if j>=d//2 else 1) if t=='step' else 1+2*j/(d-1)
+      if top>1:els.append(box([x,1,z+2*j],[x+2*w,top,z+2*j+2]))
+    if t in ['brick','plate']:
+     for i in range(w):
+      for j in range(d):
+       a,b=x+2*i,z+2*j
+       els.append(box([a+.3,h,b+.5],[a+1.7,h+.8,b+1.5],True))
+       els.append(box([a+.5,h,b+.3],[a+1.5,h+.8,b+.5],False))
+       els.append(box([a+.5,h,b+1.5],[a+1.5,h+.8,b+1.7],False))
+    else:
+     # small brand tile on the top surface of the last row
+     top=3 if t in ['step','slope'] else h
+     els.append(box([x+.2,top,z+2*d-1.8],[x+1.8,top+.02,z+2*d-.2],True))
+    display={'gui':gui_transform(w,d,max(e['to'][1] for e in els)),'ground':{'translation':[0,3,0],'scale':[0.7]*3},'fixed':{'rotation':[0,180,0],'translation':[0,4,0],'scale':[1.2]*3}}
+    put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els,'display':display})
    put(f'assets/bego/models/block/{name}.json',{'parent':f'bego:block/geometry/{geom}','textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo'}})
-   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':gui_transform(w,d,max(e['to'][1] for e in els)),'ground':{'translation':[0,3,0],'scale':[0.7]*3},'fixed':{'rotation':[0,180,0],'translation':[0,4,0],'scale':[1.2]*3}}})
+   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}'})
    put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={direction}':{'model':f'bego:block/{name}','y':angle} for direction,angle in [('north',0),('east',90),('south',180),('west',270)]}})
    put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
    langs['en_us'][f'block.bego.{name}']=f'Bego {color.replace("_"," ")} {t} {w}x{d}'
@@ -137,7 +142,12 @@ def glass_texture(color,hexcode):
   rows.append(row)
  def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
  p=root/f'assets/bego/textures/block/{color}_glass.png';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',32,32,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
-for c,hx in zip(colors,palette):glass_texture(c,hx)
+glass_colors={c for f in pack if any(e['mat']=='glass' for e in f['boxes']) for c in f['colors']}
+for c,hx in zip(colors,palette):
+ if c in glass_colors:glass_texture(c,hx)
+ else:
+  stale=root/f'assets/bego/textures/block/{c}_glass.png'
+  if stale.exists():stale.unlink()
 seen=set()
 for f in pack:
  w,d,h=f['w'],f['d'],f['h']
@@ -149,15 +159,18 @@ for f in pack:
   element['faces']={k:{'texture':'#'+e['mat']} for k in faces}
   els.append(element)
  geom='content_'+f['id']
- put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els})
- put(f'assets/bego/models/item/geometry/{geom}.json',{'parent':f'bego:block/geometry/{geom}','display':{'gui':gui_transform(w,d,max(e['box'][4] for e in f['boxes']))}})
+ put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els,'display':{'gui':gui_transform(w,d,max(e['box'][4] for e in f['boxes']))}})
  for c in f['colors']:
   name=f['id'] if f.get('uncolored') else f['id']+'_'+c
   assert name not in seen,name
   seen.add(name)
-  textures={'all':f'bego:block/{c}_plastic','particle':f'bego:block/{c}_plastic','metal':'bego:block/light_gray_plastic','dark':'bego:block/black_plastic','leaf':'bego:block/green_plastic','wood':'bego:block/brown_plastic','lens':f'bego:block/{c}_plastic' if f.get('lens') else 'bego:block/yellow_plastic','glass':f'bego:block/{c}_glass'}
+  materials={e['mat'] for e in f['boxes']}
+  textures={'all':f'bego:block/{c}_plastic','particle':'#all','metal':'bego:block/light_gray_plastic','dark':'bego:block/black_plastic','leaf':'bego:block/green_plastic','wood':'bego:block/brown_plastic','lens':f'bego:block/{c}_plastic' if f.get('lens') else 'bego:block/yellow_plastic','glass':f'bego:block/{c}_glass'}
+  textures={k:v for k,v in textures.items() if k in materials or k in ('all','particle')}
   put(f'assets/bego/models/block/{name}.json',{'parent':f'bego:block/geometry/{geom}','textures':textures})
-  put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:item/geometry/{geom}','textures':textures})
+  put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}'})
+  stale=root/f'assets/bego/models/item/geometry/{geom}.json'
+  if stale.exists():stale.unlink()
   put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={di}':{'model':f'bego:block/{name}','y':a} for di,a in [('north',0),('east',90),('south',180),('west',270)]}})
   put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
   langs['en_us'][f'block.bego.{name}']='Bego '+f['en']+('' if f.get('uncolored') else ' ('+c.replace('_',' ')+')')

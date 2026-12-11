@@ -11,9 +11,11 @@ public final class BegoGroups {
  public static void register(){
   for(var entry:ITEMS.entrySet()){
    String type=entry.getKey(); List<Item> items=List.copyOf(entry.getValue());
+   Item icon=items.stream().filter(item->Registries.ITEM.getId(item).getPath().equals(type+"_2x4_red")).findFirst().orElse(items.get(0));
    Registry.register(Registries.ITEM_GROUP,Identifier.of("bego",type),
     FabricItemGroup.builder().displayName(Text.translatable("itemGroup.bego."+type))
-    .icon(()->new ItemStack(items.stream().filter(item->Registries.ITEM.getId(item).getPath().equals(type+"_2x4_red")).findFirst().orElse(items.get(0)))).entries((context,output)->items.forEach(output::add)).build());
+    .icon(()->new ItemStack(icon)).entries((context,output)->items.forEach(output::add)).build());
   }
+  ITEMS.clear();
  }
 }

@@ -22,7 +22,7 @@ public final class VehicleWorkshop{
  private static Object key(Ref r){return r.standalone()!=null?r.standalone():r.id();}
  private static List<Ref> at(World world,BlockPos pos){
   if(!world.isChunkLoaded(pos))return List.of();
-  if(world.getBlockEntity(pos) instanceof Assembly a)return a.pieces.stream().filter(p->p.state().getBlock() instanceof CatalogBlock).map(p->ref(pos,p,false)).toList();
+  if(world.getBlockEntity(pos) instanceof Assembly a)return a.snapshot().stream().filter(p->p.state().getBlock() instanceof CatalogBlock).map(p->ref(pos,p,false)).toList();
   var state=world.getBlockState(pos);
   if(state.getBlock() instanceof CatalogBlock)return List.of(ref(pos,BuildEngine.standalone(state),true));
   return List.of();
@@ -39,6 +39,7 @@ public final class VehicleWorkshop{
    var a=queue.remove().plan();
    for(BlockPos mutable:BlockPos.iterate(Math.floorDiv(a.x()-1,16),Math.floorDiv(a.y()-1,16),Math.floorDiv(a.z()-1,16),Math.floorDiv(a.x()+a.w(),16),Math.floorDiv(a.y()+a.h(),16),Math.floorDiv(a.z()+a.d(),16))){
     BlockPos pos=mutable.toImmutable();
+    if(!world.isChunkLoaded(pos))continue;
     for(var b:cache.computeIfAbsent(pos,k->at(world,k))){
      if(found.containsKey(key(b))||!VehicleDesign.touches(a,b.plan()))continue;
      var q=b.plan();minX=Math.min(minX,q.x());minY=Math.min(minY,q.y());minZ=Math.min(minZ,q.z());maxX=Math.max(maxX,q.x()+q.w());maxY=Math.max(maxY,q.y()+q.h());maxZ=Math.max(maxZ,q.z()+q.d());
@@ -126,14 +127,15 @@ public final class VehicleWorkshop{
  public static boolean build(World world,PlayerEntity p,List<BuildEngine.Plan> plans){
   if(plans.isEmpty()||plans.size()>MAX_PARTS)return false;
   Map<BlockPos,List<Assembly.Piece>> dest=new LinkedHashMap<>();
+  Map<BlockPos,net.minecraft.util.shape.VoxelShape> occupied=new HashMap<>();
   for(var plan:plans){
    if(!BuildEngine.valid(world,p,plan))return false;
    UUID id=UUID.randomUUID();
    for(BlockPos pos:plan.cells()){
     var part=plan.local(pos,id);var shape=BuildEngine.clipped(part);if(shape.isEmpty())continue;
     var list=dest.computeIfAbsent(pos,k->new ArrayList<>());
-    for(var old:list)if(VoxelShapes.matchesAnywhere(shape,BuildEngine.clipped(old),BooleanBiFunction.AND))return false;
-    list.add(part);
+    var existing=occupied.get(pos);if(existing!=null&&VoxelShapes.matchesAnywhere(shape,existing,BooleanBiFunction.AND))return false;
+    occupied.put(pos,existing==null?shape:VoxelShapes.union(existing,shape));list.add(part);
    }
   }
   Map<BlockPos,Snapshot> saved=new LinkedHashMap<>();

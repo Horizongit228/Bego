@@ -11,6 +11,7 @@ public class Assembly extends BlockEntity {
   public Piece(BlockState state,int x,int y,int z,int w,int h,int d){this(UUID.randomUUID(),state,x,y,z,w,h,d);}
   public boolean owner(){
    // Normally the anchor cell owns the model. Hollow parts may not intersect that cell.
+   if(x>=0&&x<16&&y>=0&&y<16&&z>=0&&z<16)return !BuildEngine.clipped(this).isEmpty();
    int ax=Math.floorDiv(x,16),ay=Math.floorDiv(y,16),az=Math.floorDiv(z,16);
    Piece anchor=new Piece(id,state,x-ax*16,y-ay*16,z-az*16,w,h,d);
    if(!BuildEngine.clipped(anchor).isEmpty())return ax==0&&ay==0&&az==0;
@@ -20,18 +21,33 @@ public class Assembly extends BlockEntity {
   }
  }
  public final List<Piece> pieces=new ArrayList<>();
- private net.minecraft.util.shape.VoxelShape outline;
- private List<Piece> renderPieces;
- private final Map<Piece,net.minecraft.util.shape.VoxelShape> clippedCache=new HashMap<>();
+ private record HitPiece(Piece piece,List<net.minecraft.util.math.Box> boxes){}
+ private record Geometry(List<Piece> pieces,Map<Piece,net.minecraft.util.shape.VoxelShape> clipped,List<HitPiece> hits,List<Piece> renders,net.minecraft.util.shape.VoxelShape outline){}
+ private volatile Geometry geometry;
+ private volatile List<Piece> snapshot=List.of();
  private long revision;
  public long revision(){return revision;}
- public net.minecraft.util.shape.VoxelShape clipped(Piece p){return clippedCache.computeIfAbsent(p,BuildEngine::clipped);}
- public net.minecraft.util.shape.VoxelShape outline(){
-  if(outline==null){var s=net.minecraft.util.shape.VoxelShapes.empty();for(Piece p:pieces)s=net.minecraft.util.shape.VoxelShapes.union(s,clipped(p));outline=s.simplify();}
-  return outline;
+ public List<Piece> snapshot(){return snapshot;}
+ private Geometry geometry(){
+  Geometry g=geometry;if(g!=null)return g;
+  synchronized(this){
+   if(geometry!=null)return geometry;
+   List<Piece> source=snapshot;Map<Piece,net.minecraft.util.shape.VoxelShape> clips=new HashMap<>();
+   List<HitPiece> hits=new ArrayList<>();List<Piece> renders=new ArrayList<>();
+   var outline=net.minecraft.util.shape.VoxelShapes.empty();
+   for(Piece p:source){
+    var s=BuildEngine.clipped(p);clips.put(p,s);hits.add(new HitPiece(p,List.copyOf(s.getBoundingBoxes())));
+    outline=net.minecraft.util.shape.VoxelShapes.combine(outline,s,net.minecraft.util.function.BooleanBiFunction.OR);
+    if(p.owner())renders.add(p);
+   }
+   return geometry=new Geometry(source,Map.copyOf(clips),List.copyOf(hits),List.copyOf(renders),outline.simplify());
+  }
  }
- public List<Piece> renderPieces(){if(renderPieces==null)renderPieces=pieces.stream().filter(Piece::owner).toList();return renderPieces;}
- private void invalidate(){outline=null;renderPieces=null;clippedCache.clear();revision++;}
+ public net.minecraft.util.shape.VoxelShape clipped(Piece p){var s=geometry().clipped().get(p);return s!=null?s:BuildEngine.clipped(p);}
+ public net.minecraft.util.shape.VoxelShape outline(){return geometry().outline();}
+ public List<Piece> renderPieces(){return geometry().renders();}
+ public Piece hit(net.minecraft.util.math.Vec3d pos){for(var h:geometry().hits())for(var b:h.boxes())if(b.contains(pos))return h.piece();return null;}
+ private synchronized void invalidate(){snapshot=List.copyOf(pieces);geometry=null;revision++;}
 
  public Assembly(BlockPos pos,BlockState state){super(Bego.ASSEMBLY_TYPE,pos,state);}
  @Override protected void writeNbt(NbtCompound n,RegistryWrapper.WrapperLookup lookup){

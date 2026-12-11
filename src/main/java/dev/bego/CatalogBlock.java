@@ -11,9 +11,15 @@ import net.minecraft.world.BlockView;
 public class CatalogBlock extends Block {
  public static final DirectionProperty FACING=Properties.HORIZONTAL_FACING;
  private int width,depth,height;
+ private boolean axle;
+ public boolean isAxle(){return axle;}
+ public void markAxle(){axle=true;}
  private final boolean smoothTile;
  public boolean isSmoothTile(){return smoothTile;}
- public int[] dimensions(BlockState s){boolean swap=s.get(FACING).getAxis()==Direction.Axis.X;return new int[]{swap?depth:width,height,swap?width:depth};}
+ public int width(BlockState s){return s.get(FACING).getAxis()==Direction.Axis.X?depth:width;}
+ public int depth(BlockState s){return s.get(FACING).getAxis()==Direction.Axis.X?width:depth;}
+ public int height(){return height;}
+ public int[] dimensions(BlockState s){return new int[]{width(s),height,depth(s)};}
  private record GeometryKey(int w,int d,int h,String type){}
  private record Geometry(VoxelShape[] shapes,VoxelShape[] bodies){}
  private static final java.util.Map<GeometryKey,Geometry> GEOMETRY=new java.util.HashMap<>();

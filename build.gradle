@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.7.4' }
-version = '0.18.0'
+version = '0.19.0'
 group = 'dev.bego'
 repositories { mavenCentral() }
 dependencies {
@@ -11,7 +11,11 @@ dependencies {
 java { toolchain.languageVersion = JavaLanguageVersion.of(21) }
 tasks.withType(JavaCompile).configureEach { options.release = 21 }
 
-tasks.register('generateParts', Exec) { commandLine 'python3', 'generate_parts.py' }
+tasks.register('generateParts', Exec) {
+ commandLine 'python3', 'generate_parts.py'
+ inputs.files('generate_parts.py', 'src/main/resources/bego_content.json', fileTree('src/main/resources/assets/bego/lang'))
+ outputs.dirs('src/main/resources/assets/bego/models', 'src/main/resources/assets/bego/blockstates', 'src/main/resources/assets/bego/textures', 'src/main/resources/data/bego/loot_table/blocks')
+}
 tasks.named('processResources') { dependsOn 'generateParts' }
 
  tasks.withType(AbstractArchiveTask).configureEach { preserveFileTimestamps = false; reproducibleFileOrder = true }
