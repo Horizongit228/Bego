@@ -47,7 +47,7 @@ public class VehicleEntity extends Entity {
   if(horizontalCollision)setVelocity(0,getVelocity().y,0);
  }
  @Override protected void updatePassengerPosition(Entity passenger,Entity.PositionUpdater updater){
-  if(!hasPassenger(passenger))return;NbtCompound n=design();
+  if(!getPassengerList().contains(passenger))return;NbtCompound n=design();
   double yaw=Math.toRadians(getYaw()),x=n.getDouble("seatX"),z=n.getDouble("seatZ");
   updater.accept(passenger,getX()+x*Math.cos(yaw)-z*Math.sin(yaw),getY()+n.getDouble("seatY"),getZ()+x*Math.sin(yaw)+z*Math.cos(yaw));
  }
