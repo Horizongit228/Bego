@@ -8,5 +8,6 @@
   "message.bego.blocked": "Bego: not enough space",
   "key.bego.rotate": "Rotate part",
   "category.bego": "Bego",
-  "message.bego.snap": "Snap: hold Shift for precision placement"
+  "message.bego.snap": "Snap: hold Shift for precision placement",
+  "message.bego.tile_blocked": "Parts cannot be attached on top of a smooth tile"
 }

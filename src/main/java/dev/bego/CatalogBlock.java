@@ -11,6 +11,8 @@ import net.minecraft.world.BlockView;
 public class CatalogBlock extends Block {
  public static final DirectionProperty FACING=Properties.HORIZONTAL_FACING;
  private int width,depth,height;
+ private final boolean smoothTile;
+ public boolean isSmoothTile(){return smoothTile;}
  public int[] dimensions(BlockState s){boolean swap=s.get(FACING).getAxis()==Direction.Axis.X;return new int[]{swap?depth:width,height,swap?width:depth};}
  private record GeometryKey(int w,int d,int h,String type){}
  private record Geometry(VoxelShape[] shapes,VoxelShape[] bodies){}
@@ -21,6 +23,7 @@ public class CatalogBlock extends Block {
  public VoxelShape body(BlockState s){return bodies[index(s)];}
  public CatalogBlock(Settings settings,int w,int d,int h,String type){
   super(settings);setDefaultState(getStateManager().getDefaultState().with(FACING,Direction.NORTH));
+  smoothTile=type.equals("tile");
   width=2*w;depth=2*d;height=(type.equals("step")||type.equals("slope"))?3:h;
   Geometry geometry=GEOMETRY.computeIfAbsent(new GeometryKey(w,d,h,type),k->buildGeometry(k.w(),k.d(),k.h(),k.type()));
   shapes=geometry.shapes();bodies=geometry.bodies();

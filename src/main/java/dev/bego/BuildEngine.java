@@ -10,7 +10,8 @@ import net.minecraft.util.math.*;
 import net.minecraft.util.shape.*;
 import net.minecraft.world.World;
 public final class BuildEngine {
- public record Plan(BlockState state,int x,int y,int z,int w,int h,int d) {
+ public record Plan(BlockState state,int x,int y,int z,int w,int h,int d,boolean tileFaceBlocked) {
+  public Plan(BlockState state,int x,int y,int z,int w,int h,int d){this(state,x,y,z,w,h,d,false);}
   public List<BlockPos> cells(){List<BlockPos> out=new ArrayList<>();for(int a=Math.floorDiv(x,16);a<=Math.floorDiv(x+w-1,16);a++)for(int b=Math.floorDiv(y,16);b<=Math.floorDiv(y+h-1,16);b++)for(int c=Math.floorDiv(z,16);c<=Math.floorDiv(z+d-1,16);c++)out.add(new BlockPos(a,b,c));return out;}
   public Assembly.Piece local(BlockPos p,UUID id){return new Assembly.Piece(id,state,x-p.getX()*16,y-p.getY()*16,z-p.getZ()*16,w,h,d);}
  }
@@ -38,7 +39,7 @@ public final class BuildEngine {
     if(side.getAxis().isHorizontal())y=magnet(y,ay,ay+target.h()-h,ay);
    }
   }
-  return new Plan(part,x,y,z,w,h,d);
+  return new Plan(part,x,y,z,w,h,d,side==Direction.UP&&target!=null&&isTile(target.state()));
  }
  private static int magnet(int value,int start,int end,int center){
   int best=value,dist=2;for(int a:new int[]{start,end,center})if(Math.abs(a-value)<dist){best=a;dist=Math.abs(a-value);}return best;
@@ -59,7 +60,26 @@ public final class BuildEngine {
   VoxelShape[] out={VoxelShapes.empty()};shape(p).forEachBox((a,b,c,d,e,f)->{double x=Math.max(0,a),y=Math.max(0,b),z=Math.max(0,c),u=Math.min(1,d),v=Math.min(1,e),w=Math.min(1,f);if(x<u&&y<v&&z<w)out[0]=VoxelShapes.union(out[0],VoxelShapes.cuboid(x,y,z,u,v,w));});return out[0];
  }
  static Assembly.Piece standalone(BlockState s){int[] d=((CatalogBlock)s.getBlock()).dimensions(s);return new Assembly.Piece(s,8-d[0]/2,0,8-d[2]/2,d[0],d[1],d[2]);}
+ public static boolean isTile(BlockState state){return state.getBlock() instanceof CatalogBlock cb&&cb.isSmoothTile();}
+ private static boolean overlapsTileTop(Plan plan,BlockPos pos,Assembly.Piece tile){
+  if(!isTile(tile.state()))return false;
+  int x=pos.getX()*16+tile.x(),y=pos.getY()*16+tile.y(),z=pos.getZ()*16+tile.z();
+  return plan.y()==y+tile.h()&&plan.x()<x+tile.w()&&plan.x()+plan.w()>x&&plan.z()<z+tile.d()&&plan.z()+plan.d()>z;
+ }
+ public static boolean blockedByTile(World world,Plan plan){
+  if(plan.tileFaceBlocked())return true;
+  int row=Math.floorDiv(plan.y()-1,16);
+  for(int x=Math.floorDiv(plan.x(),16);x<=Math.floorDiv(plan.x()+plan.w()-1,16);x++)
+   for(int z=Math.floorDiv(plan.z(),16);z<=Math.floorDiv(plan.z()+plan.d()-1,16);z++){
+    BlockPos pos=new BlockPos(x,row,z);
+    if(!world.isChunkLoaded(pos))continue;
+    if(world.getBlockEntity(pos) instanceof Assembly a){for(var p:a.pieces)if(overlapsTileTop(plan,pos,p))return true;}
+    else {BlockState state=world.getBlockState(pos);if(isTile(state)&&overlapsTileTop(plan,pos,standalone(state)))return true;}
+   }
+  return false;
+ }
  public static boolean valid(World world,PlayerEntity player,Plan plan){
+  if(blockedByTile(world,plan))return false;
   for(BlockPos pos:plan.cells()){
    if(!world.isInBuildLimit(pos)||!world.getWorldBorder().contains(pos)||!world.isChunkLoaded(pos)||!world.canPlayerModifyAt(player,pos))return false;
    BlockState old=world.getBlockState(pos);VoxelShape candidate=clipped(plan.local(pos,new UUID(0,0)));
@@ -88,11 +108,15 @@ public final class BuildEngine {
   }
  }
  public static ActionResult use(PlayerEntity player,World world,Hand hand,BlockHitResult hit){
-  if(player.isSpectator()||!player.getAbilities().allowModifyWorld||!(player.getStackInHand(hand).getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock cb))return ActionResult.PASS;
+  if(player.isSpectator()||!player.getAbilities().allowModifyWorld||!(player.getStackInHand(hand).getItem() instanceof BlockItem bi))return ActionResult.PASS;
+  if(!(bi.getBlock() instanceof CatalogBlock cb)){
+   if(bi.getBlock() instanceof ConstructionBlock&&hit.getSide()==Direction.UP){var p=target(world,hit);if(p!=null&&isTile(p.state())){if(!world.isClient)player.sendMessage(net.minecraft.text.Text.translatable("message.bego.tile_blocked"),true);return ActionResult.FAIL;}}
+   return ActionResult.PASS;
+  }
   if(!world.isClient){
    Plan plan=plan(world,hit,oriented(cb,player,RotationControl.turns(player)),!player.isSneaking());
    if(place(world,player,plan)){if(!player.isCreative())player.getStackInHand(hand).decrement(1);}
-   else player.sendMessage(net.minecraft.text.Text.translatable("message.bego.blocked"),true);
+   else player.sendMessage(net.minecraft.text.Text.translatable(blockedByTile(world,plan)?"message.bego.tile_blocked":"message.bego.blocked"),true);
   }return ActionResult.SUCCESS;
  }
 }

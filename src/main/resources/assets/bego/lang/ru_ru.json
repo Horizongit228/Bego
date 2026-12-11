@@ -8,5 +8,6 @@
   "message.bego.blocked": "Bego: здесь недостаточно места",
   "key.bego.rotate": "Повернуть деталь",
   "category.bego": "Bego",
-  "message.bego.snap": "Привязка: удерживайте Shift для точного размещения"
+  "message.bego.snap": "Привязка: удерживайте Shift для точного размещения",
+  "message.bego.tile_blocked": "На гладкую плитку нельзя установить деталь"
 }
