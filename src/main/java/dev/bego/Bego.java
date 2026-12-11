@@ -22,6 +22,9 @@ public class Bego implements ModInitializer {
   Block brick = Registry.register(Registries.BLOCK,id,new ConstructionBlock(AbstractBlock.Settings.create().strength(0.5f).nonOpaque()));
   Item item = Registry.register(Registries.ITEM,id,new BlockItem(brick,new Item.Settings()));
   BegoGroups.add("brick", item);
+  Item precision=Registry.register(Registries.ITEM,Identifier.of("bego","precision_tool"),new PrecisionTool(new Item.Settings().maxCount(1)));
+  BegoGroups.add("tools",precision);
+  net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(PrecisionTool::use);
   BegoGroups.register();
  }
 }

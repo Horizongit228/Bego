@@ -120,3 +120,5 @@ put('assets/bego/models/item/vehicle_tool.json',{'parent':'minecraft:item/handhe
 
 for name in ['compact','pickup','buggy']:
  put(f'assets/bego/models/item/blueprint_{name}.json',{'parent':'minecraft:item/generated','textures':{'layer0':'minecraft:item/paper'}})
+
+put('assets/bego/models/item/precision_tool.json',{'parent':'minecraft:item/handheld','textures':{'layer0':'minecraft:item/compass'}})

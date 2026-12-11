@@ -43,6 +43,16 @@ public class BegoClient implements ClientModInitializer {
   });
   KeyBinding rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bego.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.bego"));
   ClientTickEvents.END_CLIENT_TICK.register(client->{if(client.player==null){turns=0;cachedWorld=null;cachedPlan=null;previewBoxes=java.util.List.of();return;}while(rotate.wasPressed())if(client.player.getMainHandStack().getItem() instanceof BlockItem bi&&bi.getBlock() instanceof CatalogBlock&&ClientPlayNetworking.canSend(RotationControl.Rotate.ID)){turns=(turns+1)%4;ClientPlayNetworking.send(new RotationControl.Rotate());}});
+  WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
+   MinecraftClient c=MinecraftClient.getInstance();
+   if(c.world==null||c.player==null||!(c.player.getMainHandStack().getItem() instanceof PrecisionTool)||!(c.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK||ctx.consumers()==null||ctx.matrixStack()==null)return;
+   var move=BuildEngine.movePlan(c.world,hit,c.player.isSneaking());if(move==null)return;
+   boolean ok=BuildEngine.validMove(c.world,c.player,move);var plan=move.destination();
+   Vec3d cam=ctx.camera().getPos();var m=ctx.matrixStack();m.push();m.translate(-cam.x,-cam.y,-cam.z);
+   var lines=ctx.consumers().getBuffer(RenderLayer.getLines());
+   for(BlockPos pos:plan.cells())BuildEngine.clipped(plan.local(pos,move.id())).forEachBox((a,b,d,e,f,g)->WorldRenderer.drawBox(m,lines,a+pos.getX(),b+pos.getY(),d+pos.getZ(),e+pos.getX(),f+pos.getY(),g+pos.getZ(),ok?.2f:1f,ok?1f:.15f,.2f,.95f));
+   m.pop();
+  });
   WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx,hit)->{
    if(hit instanceof BlockHitResult b&&b.getType()==HitResult.Type.BLOCK){
     var state=ctx.world().getBlockState(b.getBlockPos());

@@ -18,7 +18,7 @@ public final class BuildEngine {
  public static BlockState oriented(CatalogBlock cb,PlayerEntity player,int turns){return cb.getDefaultState().with(CatalogBlock.FACING,BlockRotation.values()[Math.floorMod(turns,4)].rotate(player.getHorizontalFacing()));}
  public static Plan plan(World world,BlockHitResult hit,BlockState part,boolean snap){
   int[] dims=((CatalogBlock)part.getBlock()).dimensions(part);int w=dims[0],h=dims[1],d=dims[2];Vec3d v=hit.getPos();Direction side=hit.getSide();
-  int x=(int)Math.round(v.x*8-w/4.0)*2,y=(int)Math.round(v.y*16),z=(int)Math.round(v.z*8-d/4.0)*2;
+  int x=snap?(int)Math.round(v.x*8-w/4.0)*2:(int)Math.round(v.x*16-w/2.0),y=(int)Math.round(v.y*16),z=snap?(int)Math.round(v.z*8-d/4.0)*2:(int)Math.round(v.z*16-d/2.0);
   switch(side){case EAST->x=(int)Math.round(v.x*16);case WEST->x=(int)Math.round(v.x*16)-w;case UP->y=(int)Math.round(v.y*16);case DOWN->y=(int)Math.round(v.y*16)-h;case SOUTH->z=(int)Math.round(v.z*16);case NORTH->z=(int)Math.round(v.z*16)-d;}
   BlockPos pos=hit.getBlockPos();
   Assembly.Piece target=target(world,hit);
@@ -66,26 +66,28 @@ public final class BuildEngine {
   int x=pos.getX()*16+tile.x(),y=pos.getY()*16+tile.y(),z=pos.getZ()*16+tile.z();
   return plan.y()==y+tile.h()&&plan.x()<x+tile.w()&&plan.x()+plan.w()>x&&plan.z()<z+tile.d()&&plan.z()+plan.d()>z;
  }
- public static boolean blockedByTile(World world,Plan plan){
+ public static boolean blockedByTile(World world,Plan plan){return blockedByTile(world,plan,null,null);}
+ private static boolean blockedByTile(World world,Plan plan,UUID ignore,BlockPos standaloneSource){
   if(plan.tileFaceBlocked())return true;
   int row=Math.floorDiv(plan.y()-1,16);
   for(int x=Math.floorDiv(plan.x(),16);x<=Math.floorDiv(plan.x()+plan.w()-1,16);x++)
    for(int z=Math.floorDiv(plan.z(),16);z<=Math.floorDiv(plan.z()+plan.d()-1,16);z++){
     BlockPos pos=new BlockPos(x,row,z);
     if(!world.isChunkLoaded(pos))continue;
-    if(world.getBlockEntity(pos) instanceof Assembly a){for(var p:a.pieces)if(overlapsTileTop(plan,pos,p))return true;}
-    else {BlockState state=world.getBlockState(pos);if(isTile(state)&&overlapsTileTop(plan,pos,standalone(state)))return true;}
+    if(world.getBlockEntity(pos) instanceof Assembly a){for(var p:a.pieces)if(!p.id().equals(ignore)&&overlapsTileTop(plan,pos,p))return true;}
+    else {BlockState state=world.getBlockState(pos);if(!pos.equals(standaloneSource)&&isTile(state)&&overlapsTileTop(plan,pos,standalone(state)))return true;}
    }
   return false;
  }
- public static boolean valid(World world,PlayerEntity player,Plan plan){
-  if(blockedByTile(world,plan))return false;
+ public static boolean valid(World world,PlayerEntity player,Plan plan){return valid(world,player,plan,null,null);}
+ private static boolean valid(World world,PlayerEntity player,Plan plan,UUID ignore,BlockPos standaloneSource){
+  if(blockedByTile(world,plan,ignore,standaloneSource))return false;
   for(BlockPos pos:plan.cells()){
    if(!world.isInBuildLimit(pos)||!world.getWorldBorder().contains(pos)||!world.isChunkLoaded(pos)||!world.canPlayerModifyAt(player,pos))return false;
    BlockState old=world.getBlockState(pos);VoxelShape candidate=clipped(plan.local(pos,new UUID(0,0)));
    if(candidate.isEmpty())continue;
-   if(world.getBlockEntity(pos) instanceof Assembly a){if(VoxelShapes.matchesAnywhere(candidate,a.outline(),BooleanBiFunction.AND))return false;}
-   else if(old.getBlock() instanceof CatalogBlock){if(VoxelShapes.matchesAnywhere(candidate,clipped(standalone(old)),BooleanBiFunction.AND))return false;}
+   if(world.getBlockEntity(pos) instanceof Assembly a){if(ignore==null){if(VoxelShapes.matchesAnywhere(candidate,a.outline(),BooleanBiFunction.AND))return false;}else for(var p:a.pieces)if(!p.id().equals(ignore)&&VoxelShapes.matchesAnywhere(candidate,a.clipped(p),BooleanBiFunction.AND))return false;}
+   else if(old.getBlock() instanceof CatalogBlock){if(!pos.equals(standaloneSource)&&VoxelShapes.matchesAnywhere(candidate,clipped(standalone(old)),BooleanBiFunction.AND))return false;}
    else if(!old.isAir())return false;
   }return true;
  }
@@ -100,6 +102,55 @@ public final class BuildEngine {
    }
    if(world.getBlockEntity(pos) instanceof Assembly a){a.pieces.add(piece);a.sync();}
   }return true;
+ }
+ public record Move(Plan source,Plan destination,UUID id,BlockPos standaloneSource){}
+ public static Move movePlan(World world,BlockHitResult hit,boolean inward){
+  var p=target(world,hit);if(p==null)return null;
+  BlockPos pos=hit.getBlockPos();Direction dir=inward?hit.getSide().getOpposite():hit.getSide();
+  Plan source=new Plan(p.state(),pos.getX()*16+p.x(),pos.getY()*16+p.y(),pos.getZ()*16+p.z(),p.w(),p.h(),p.d());
+  Plan destination=new Plan(p.state(),source.x()+dir.getOffsetX(),source.y()+dir.getOffsetY(),source.z()+dir.getOffsetZ(),p.w(),p.h(),p.d());
+  return new Move(source,destination,p.id(),world.getBlockState(pos).getBlock() instanceof CatalogBlock?pos:null);
+ }
+ public static boolean validMove(World world,PlayerEntity player,Move move){
+  if(move==null||player.isSpectator()||!player.getAbilities().allowModifyWorld)return false;
+  for(BlockPos pos:move.source().cells()){
+   if(!world.isChunkLoaded(pos)||!world.getWorldBorder().contains(pos)||!world.canPlayerModifyAt(player,pos))return false;
+   var part=move.source().local(pos,move.id());if(clipped(part).isEmpty())continue;
+   if(pos.equals(move.standaloneSource())){if(!world.getBlockState(pos).equals(part.state()))return false;}
+   else if(!(world.getBlockEntity(pos) instanceof Assembly a)||!a.pieces.contains(part))return false;
+  }
+  return valid(world,player,move.destination(),move.id(),move.standaloneSource());
+ }
+ public static boolean relocate(World world,PlayerEntity player,Move move){
+  if(world.isClient||!validMove(world,player,move))return false;
+  Map<BlockPos,Assembly.Piece> next=new LinkedHashMap<>();
+  for(BlockPos pos:move.destination().cells()){
+   var p=move.destination().local(pos,move.id());if(!clipped(p).isEmpty())next.put(pos,p);
+  }
+  // Prepare all destination cells first; no source piece is removed until preparation succeeds.
+  Map<BlockPos,BlockState> prepared=new LinkedHashMap<>();
+  for(BlockPos pos:next.keySet()){
+   if(world.getBlockEntity(pos) instanceof Assembly)continue;
+   BlockState old=world.getBlockState(pos);prepared.put(pos,old);
+   world.setBlockState(pos,Bego.ASSEMBLY.getDefaultState(),Block.NOTIFY_ALL);
+   if(!(world.getBlockEntity(pos) instanceof Assembly)){
+    for(var entry:prepared.entrySet()){
+     if(world.getBlockEntity(entry.getKey()) instanceof Assembly a)a.pieces.clear();
+     world.setBlockState(entry.getKey(),entry.getValue(),Block.NOTIFY_ALL);
+    }
+    return false;
+   }
+  }
+  for(var entry:prepared.entrySet())if(entry.getValue().getBlock() instanceof CatalogBlock&&!entry.getKey().equals(move.standaloneSource())&&world.getBlockEntity(entry.getKey()) instanceof Assembly a)a.pieces.add(standalone(entry.getValue()));
+  Set<BlockPos> changed=new LinkedHashSet<>(move.source().cells());changed.addAll(next.keySet());
+  for(BlockPos pos:changed){
+   if(world.getBlockEntity(pos) instanceof Assembly a){
+    a.pieces.removeIf(p->p.id().equals(move.id()));
+    if(next.containsKey(pos))a.pieces.add(next.get(pos));
+    if(a.pieces.isEmpty())world.removeBlock(pos,false);else a.sync();
+   }else if(pos.equals(move.standaloneSource()))world.removeBlock(pos,false);
+  }
+  return true;
  }
  public static boolean canRemove(World world,PlayerEntity player,BlockPos origin,Assembly.Piece piece){
   Plan plan=new Plan(piece.state(),origin.getX()*16+piece.x(),origin.getY()*16+piece.y(),origin.getZ()*16+piece.z(),piece.w(),piece.h(),piece.d());

@@ -15,3 +15,6 @@ Three creative blueprint items spawn Compact, Pickup, Buggy vehicles on clear gr
 
 ## 0.14.0 — Vehicle handling & larger blueprints
 Vehicle forward and steering use the seat's open side, including old designs. Client interpolates position, yaw, steering, wheel travel and RPM. Three redesigned multi-block chassis and larger wheels. Existing blueprints retain IDs. Layouts checked for bounding-box overlaps and connectivity before commit and again on use. No real suspension or independent wheel collision yet.
+
+## 0.15.0 — Pixel Precision
+Shift + placement snaps all axes to a 1/16 block grid rather than the stud grid. Pixel mover tool: right-click a face to translate the selected catalog part outward by one unit; Shift-right-click moves inward. Preview uses the same validation as the server. Preserves piece UUID, rotation and inventory; validates source/destination permissions and collisions before moving, including multi-cell parts. Legacy multipart brick and active vehicle entities are not movable with this tool.

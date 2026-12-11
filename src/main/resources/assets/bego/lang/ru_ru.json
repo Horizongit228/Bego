@@ -42,5 +42,9 @@
   "vehicle.bego.need_wheels": "Не хватает колёс: %s",
   "vehicle.bego.need_engine": "Не найден двигатель",
   "vehicle.bego.need_seat": "Не найдено сиденье",
-  "vehicle.bego.invalid_blueprint": "Ошибка геометрии чертежа"
+  "vehicle.bego.invalid_blueprint": "Ошибка геометрии чертежа",
+  "itemGroup.bego.tools": "Bego: Инструменты",
+  "item.bego.precision_tool": "Пиксельный перемещатель",
+  "message.bego.moved_pixel": "Деталь сдвинута на 1 пиксель",
+  "message.bego.move_blocked": "Сдвиг невозможен: препятствие или нет доступа"
 }

@@ -42,5 +42,9 @@
   "vehicle.bego.need_wheels": "Missing wheels: %s",
   "vehicle.bego.need_engine": "No engine found",
   "vehicle.bego.need_seat": "No seat found",
-  "vehicle.bego.invalid_blueprint": "Invalid blueprint geometry"
+  "vehicle.bego.invalid_blueprint": "Invalid blueprint geometry",
+  "itemGroup.bego.tools": "Bego: Tools",
+  "item.bego.precision_tool": "Pixel mover",
+  "message.bego.moved_pixel": "Moved part by 1 pixel",
+  "message.bego.move_blocked": "Move blocked: collision or permission"
 }
