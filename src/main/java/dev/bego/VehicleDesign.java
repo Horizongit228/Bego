@@ -37,7 +37,19 @@ public final class VehicleDesign {
   }
   data.put("parts",entries);data.putDouble("width",(maxX-minX)/16.0);data.putDouble("height",(maxY-minY)/16.0);data.putDouble("depth",(maxZ-minZ)/16.0);
   data.putDouble("seatX",(seat.x()+seat.w()/2.0-cx)/16);data.putDouble("seatY",(seat.y()+2-minY)/16.0);data.putDouble("seatZ",(seat.z()+seat.d()/2.0-cz)/16);
-  data.putInt("engines",engines);data.putInt("count",list.size());data.putDouble("power",power);data.putDouble("torque",torque);data.putDouble("mass",mass);data.putInt("wheels",wheels);data.putUuid("owner",user);return data;
+  data.putInt("frontQuarter",frontQuarter(seat.state()));data.putInt("engines",engines);data.putInt("count",list.size());data.putDouble("power",power);data.putDouble("torque",torque);data.putDouble("mass",mass);data.putInt("wheels",wheels);data.putUuid("owner",user);return data;
+ }
+ // Seat model back is on local -Z; its open side is the front.
+ public static int frontQuarter(net.minecraft.block.BlockState seat){
+  return switch(seat.get(CatalogBlock.FACING)){case EAST->1;case SOUTH->2;case WEST->3;default->0;};
+ }
+ public static int frontQuarter(NbtCompound design){
+  if(design.contains("frontQuarter"))return Math.floorMod(design.getInt("frontQuarter"),4);
+  NbtList parts=design.getList("parts",10);
+  for(int i=0;i<parts.size();i++){
+   var state=NbtHelper.toBlockState(net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(),parts.getCompound(i).getCompound("state"));
+   if(VehicleParts.kind(state).equals("seat"))return frontQuarter(state);
+  }return 0;
  }
  public static boolean spawn(ServerWorld world,PlayerEntity player,BlockPos ground,NbtCompound data){
   VehicleEntity vehicle=new VehicleEntity(Bego.VEHICLE,world);vehicle.setDesign(data);vehicle.setYaw(player.getYaw());vehicle.setPosition(ground.getX()+.5,ground.getY()+.01,ground.getZ()+.5);vehicle.setBoundingBox(vehicle.calculateBoundingBox());

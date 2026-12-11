@@ -18,28 +18,125 @@ public final class BlueprintItem extends Item {
  private static void add(List<BuildEngine.Plan> out,String id,int x,int y,int z){add(out,id,x,y,z,Direction.NORTH);}
  public static List<BuildEngine.Plan> layout(String name){
   List<BuildEngine.Plan> a=new ArrayList<>();
-  boolean compact=name.equals("compact"),pickup=name.equals("pickup");int radius=compact?3:pickup?4:6;
-  String wheel=compact?"wheel_medium":pickup?"wheel":"wheel_large";int thickness=compact||pickup?4:6;
-  int wheelZ=compact?5:9,axleY=radius-1,deckY=axleY+2;
-  for(int z:new int[]{-wheelZ,wheelZ}){
-   add(a,wheel,-6-thickness,0,z-radius);add(a,wheel,6,0,z-radius);
-   add(a,"axle",-6,axleY,z-1,Direction.EAST);
-  }
-  if(compact)add(a,"chassis",-4,deckY,-8);
-  else {add(a,"chassis",-4,deckY,-16);add(a,"chassis",-4,deckY,0);}
-  int upper=deckY+2;
-  if(compact){
-   add(a,"engine_electric",-3,upper,0);add(a,"seat",-3,upper,-6,Direction.SOUTH);
-   add(a,"brick_1x4_red",-4,upper,-8,Direction.EAST);
-  }else if(pickup){
-   add(a,"engine_diesel",-4,upper,4);add(a,"seat",-3,upper,-2,Direction.SOUTH);
-   add(a,"plate_4x6_blue",-4,upper,-16);
-   add(a,"brick_1x6_blue",-4,upper+1,-16);add(a,"brick_1x6_blue",2,upper+1,-16);
-   add(a,"brick_1x4_blue",-4,upper+1,-4,Direction.EAST);
-  }else{
-   add(a,"engine_sport",-4,upper,-16);add(a,"seat",-3,upper,0,Direction.SOUTH);
-   add(a,"plate_4x4_yellow",-4,upper,8);
-   add(a,"brick_1x4_black",-4,upper+1,14,Direction.EAST);
+  switch(name){
+   case "compact"->{
+    add(a,"wheel_large",-18,0,-22,Direction.NORTH);
+    add(a,"wheel_large",12,0,-22,Direction.NORTH);
+    add(a,"axle",-12,5,-17,Direction.EAST);
+    add(a,"axle",0,5,-17,Direction.EAST);
+    add(a,"wheel_large",-18,0,10,Direction.NORTH);
+    add(a,"wheel_large",12,0,10,Direction.NORTH);
+    add(a,"axle",-12,5,15,Direction.EAST);
+    add(a,"axle",0,5,15,Direction.EAST);
+    add(a,"chassis",-12,7,-24,Direction.NORTH);
+    add(a,"chassis",-4,7,-24,Direction.NORTH);
+    add(a,"chassis",4,7,-24,Direction.NORTH);
+    add(a,"plate_8x8_red",-8,9,-24,Direction.NORTH);
+    add(a,"brick_1x8_red",-10,9,-24,Direction.NORTH);
+    add(a,"brick_1x8_red",8,9,-24,Direction.NORTH);
+    add(a,"chassis",-12,7,-8,Direction.NORTH);
+    add(a,"chassis",-4,7,-8,Direction.NORTH);
+    add(a,"chassis",4,7,-8,Direction.NORTH);
+    add(a,"plate_8x8_red",-8,9,-8,Direction.NORTH);
+    add(a,"brick_1x8_red",-10,9,-8,Direction.NORTH);
+    add(a,"brick_1x8_red",8,9,-8,Direction.NORTH);
+    add(a,"chassis",-12,7,8,Direction.NORTH);
+    add(a,"chassis",-4,7,8,Direction.NORTH);
+    add(a,"chassis",4,7,8,Direction.NORTH);
+    add(a,"plate_8x8_red",-8,9,8,Direction.NORTH);
+    add(a,"brick_1x8_red",-10,9,8,Direction.NORTH);
+    add(a,"brick_1x8_red",8,9,8,Direction.NORTH);
+    add(a,"brick_1x8_red",-8,10,-24,Direction.EAST);
+    add(a,"brick_1x8_red",-8,10,22,Direction.EAST);
+    add(a,"engine_electric",-3,10,8,Direction.NORTH);
+    add(a,"seat",-3,10,-5,Direction.NORTH);
+    add(a,"brick_1x4_red",-8,10,8,Direction.NORTH);
+    add(a,"brick_1x4_red",6,10,8,Direction.NORTH);
+    add(a,"brick_1x8_red",-8,10,18,Direction.EAST);
+   }
+   case "pickup"->{
+    add(a,"wheel_monster",-20,0,-32,Direction.NORTH);
+    add(a,"wheel_monster",12,0,-32,Direction.NORTH);
+    add(a,"axle",-12,7,-25,Direction.EAST);
+    add(a,"axle",0,7,-25,Direction.EAST);
+    add(a,"wheel_monster",-20,0,16,Direction.NORTH);
+    add(a,"wheel_monster",12,0,16,Direction.NORTH);
+    add(a,"axle",-12,7,23,Direction.EAST);
+    add(a,"axle",0,7,23,Direction.EAST);
+    add(a,"chassis",-12,9,-32,Direction.NORTH);
+    add(a,"chassis",-4,9,-32,Direction.NORTH);
+    add(a,"chassis",4,9,-32,Direction.NORTH);
+    add(a,"plate_8x8_blue",-8,11,-32,Direction.NORTH);
+    add(a,"brick_1x8_blue",-10,11,-32,Direction.NORTH);
+    add(a,"brick_1x8_blue",8,11,-32,Direction.NORTH);
+    add(a,"chassis",-12,9,-16,Direction.NORTH);
+    add(a,"chassis",-4,9,-16,Direction.NORTH);
+    add(a,"chassis",4,9,-16,Direction.NORTH);
+    add(a,"plate_8x8_blue",-8,11,-16,Direction.NORTH);
+    add(a,"brick_1x8_blue",-10,11,-16,Direction.NORTH);
+    add(a,"brick_1x8_blue",8,11,-16,Direction.NORTH);
+    add(a,"chassis",-12,9,0,Direction.NORTH);
+    add(a,"chassis",-4,9,0,Direction.NORTH);
+    add(a,"chassis",4,9,0,Direction.NORTH);
+    add(a,"plate_8x8_blue",-8,11,0,Direction.NORTH);
+    add(a,"brick_1x8_blue",-10,11,0,Direction.NORTH);
+    add(a,"brick_1x8_blue",8,11,0,Direction.NORTH);
+    add(a,"chassis",-12,9,16,Direction.NORTH);
+    add(a,"chassis",-4,9,16,Direction.NORTH);
+    add(a,"chassis",4,9,16,Direction.NORTH);
+    add(a,"plate_8x8_blue",-8,11,16,Direction.NORTH);
+    add(a,"brick_1x8_blue",-10,11,16,Direction.NORTH);
+    add(a,"brick_1x8_blue",8,11,16,Direction.NORTH);
+    add(a,"brick_1x8_blue",-8,12,-32,Direction.EAST);
+    add(a,"brick_1x8_blue",-8,12,30,Direction.EAST);
+    add(a,"engine_diesel",-4,12,12,Direction.NORTH);
+    add(a,"seat",-3,12,0,Direction.NORTH);
+    add(a,"brick_1x6_blue",-8,12,12,Direction.NORTH);
+    add(a,"brick_1x6_blue",6,12,12,Direction.NORTH);
+    add(a,"brick_1x8_blue",-10,14,-32,Direction.NORTH);
+    add(a,"brick_1x8_blue",8,14,-32,Direction.NORTH);
+    add(a,"brick_1x8_blue",-8,12,-4,Direction.EAST);
+   }
+   case "buggy"->{
+    add(a,"wheel_monster",-20,0,-32,Direction.NORTH);
+    add(a,"wheel_monster",12,0,-32,Direction.NORTH);
+    add(a,"axle",-12,7,-25,Direction.EAST);
+    add(a,"axle",0,7,-25,Direction.EAST);
+    add(a,"wheel_monster",-20,0,16,Direction.NORTH);
+    add(a,"wheel_monster",12,0,16,Direction.NORTH);
+    add(a,"axle",-12,7,23,Direction.EAST);
+    add(a,"axle",0,7,23,Direction.EAST);
+    add(a,"chassis",-12,9,-32,Direction.NORTH);
+    add(a,"chassis",-4,9,-32,Direction.NORTH);
+    add(a,"chassis",4,9,-32,Direction.NORTH);
+    add(a,"plate_8x8_yellow",-8,11,-32,Direction.NORTH);
+    add(a,"brick_1x8_yellow",-10,11,-32,Direction.NORTH);
+    add(a,"brick_1x8_yellow",8,11,-32,Direction.NORTH);
+    add(a,"chassis",-12,9,-16,Direction.NORTH);
+    add(a,"chassis",-4,9,-16,Direction.NORTH);
+    add(a,"chassis",4,9,-16,Direction.NORTH);
+    add(a,"plate_8x8_yellow",-8,11,-16,Direction.NORTH);
+    add(a,"chassis",-12,9,0,Direction.NORTH);
+    add(a,"chassis",-4,9,0,Direction.NORTH);
+    add(a,"chassis",4,9,0,Direction.NORTH);
+    add(a,"plate_8x8_yellow",-8,11,0,Direction.NORTH);
+    add(a,"chassis",-12,9,16,Direction.NORTH);
+    add(a,"chassis",-4,9,16,Direction.NORTH);
+    add(a,"chassis",4,9,16,Direction.NORTH);
+    add(a,"plate_8x8_yellow",-8,11,16,Direction.NORTH);
+    add(a,"brick_1x8_yellow",-10,11,16,Direction.NORTH);
+    add(a,"brick_1x8_yellow",8,11,16,Direction.NORTH);
+    add(a,"brick_1x8_yellow",-8,12,-32,Direction.EAST);
+    add(a,"brick_1x8_yellow",-8,12,30,Direction.EAST);
+    add(a,"engine_sport",-4,12,-20,Direction.NORTH);
+    add(a,"seat",-3,12,-2,Direction.NORTH);
+    add(a,"brick_1x4_black",-8,12,-20,Direction.NORTH);
+    add(a,"brick_1x4_black",-8,12,12,Direction.NORTH);
+    add(a,"brick_1x4_black",6,12,-20,Direction.NORTH);
+    add(a,"brick_1x4_black",6,12,12,Direction.NORTH);
+    add(a,"brick_1x8_yellow",-8,12,22,Direction.EAST);
+   }
+   default->throw new IllegalArgumentException("Unknown blueprint: "+name);
   }
   return List.copyOf(a);
  }

@@ -12,3 +12,6 @@ Creative-only assembler: select two opposite block corners, then click clear gro
 
 ## 0.13.0 — Vehicle upgrade
 Three creative blueprint items spawn Compact, Pickup, Buggy vehicles on clear ground. Adds sport, diesel, electric motors and 4, 6, 12, 16 micro-unit wheels alongside existing 8. WASD driving and Space brake, steering smoothing, mass/power/torque handling, travel-driven wheel rotation, steering angle, axle spin, engine vibration. Blueprint runtime validation checks connectivity and overlaps; custom design supports all engines and wheels. Still experimental, no independent suspension or gear simulation.
+
+## 0.14.0 — Vehicle handling & larger blueprints
+Vehicle forward and steering use the seat's open side, including old designs. Client interpolates position, yaw, steering, wheel travel and RPM. Three redesigned multi-block chassis and larger wheels. Existing blueprints retain IDs. Layouts checked for bounding-box overlaps and connectivity before commit and again on use. No real suspension or independent wheel collision yet.

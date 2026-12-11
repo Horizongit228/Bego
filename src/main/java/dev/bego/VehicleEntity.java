@@ -13,6 +13,13 @@ public class VehicleEntity extends Entity {
  private static final TrackedData<Float> RPM=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
  private int input;private long inputTime=-100;
  private float speed,steering;
+ private int frontQuarter;
+ private double targetX,targetY,targetZ;
+ private float targetYaw,targetPitch;
+ private int lerpSteps;
+ private boolean animationReady;
+ public int frontQuarter(){return frontQuarter;}
+ public float bodyYaw(float yaw){return yaw-frontQuarter*90f;}
  private float oldTravel,visualTravel,oldSteer,visualSteer,oldRpm,visualRpm;
  public float travel(float delta){return MathHelper.lerp(delta,oldTravel,visualTravel);}
  public float steer(float delta){return MathHelper.lerp(delta,oldSteer,visualSteer);}
@@ -21,8 +28,8 @@ public class VehicleEntity extends Entity {
  public VehicleEntity(EntityType<? extends VehicleEntity> type,World world){super(type,world);}
  @Override protected void initDataTracker(DataTracker.Builder b){b.add(DESIGN,new NbtCompound());b.add(TRAVEL,0f);b.add(STEER,0f);b.add(RPM,0f);}
  public NbtCompound design(){return getDataTracker().get(DESIGN);}
- public void setDesign(NbtCompound n){getDataTracker().set(DESIGN,n);setBoundingBox(calculateBoundingBox());}
- @Override public void onTrackedDataSet(TrackedData<?> data){super.onTrackedDataSet(data);if(DESIGN.equals(data))setBoundingBox(calculateBoundingBox());}
+ public void setDesign(NbtCompound n){frontQuarter=VehicleDesign.frontQuarter(n);getDataTracker().set(DESIGN,n);setBoundingBox(calculateBoundingBox());}
+ @Override public void onTrackedDataSet(TrackedData<?> data){super.onTrackedDataSet(data);if(DESIGN.equals(data)){frontQuarter=VehicleDesign.frontQuarter(design());setBoundingBox(calculateBoundingBox());}}
  @Override public Box calculateBoundingBox(){
   // A conservative yaw-independent footprint prevents the body passing through obstacles.
   if(getDataTracker()==null)return super.calculateBoundingBox();
@@ -41,12 +48,21 @@ public class VehicleEntity extends Entity {
   if(!hasPassengers())p.startRiding(this);return ActionResult.SUCCESS;
  }
  public void input(PlayerEntity p,int bits){if(getFirstPassenger()==p){input=bits&31;inputTime=getWorld().getTime();}}
+ @Override public void updateTrackedPositionAndAngles(double x,double y,double z,float yaw,float pitch,int steps){
+  if(!getWorld().isClient||getPos().squaredDistanceTo(x,y,z)>64){super.updateTrackedPositionAndAngles(x,y,z,yaw,pitch,steps);lerpSteps=0;return;}
+  targetX=x;targetY=y;targetZ=z;targetYaw=yaw;targetPitch=pitch;lerpSteps=3;
+ }
  @Override public void tick(){
   super.tick();
   if(getWorld().isClient){
-   oldTravel=visualTravel;visualTravel=getDataTracker().get(TRAVEL);
-   oldSteer=visualSteer;visualSteer+= (getDataTracker().get(STEER)-visualSteer)*.45f;
-   oldRpm=visualRpm;visualRpm+=(getDataTracker().get(RPM)-visualRpm)*.35f;return;
+   if(lerpSteps>0){
+    setPosition(getX()+(targetX-getX())/lerpSteps,getY()+(targetY-getY())/lerpSteps,getZ()+(targetZ-getZ())/lerpSteps);
+    setYaw(getYaw()+MathHelper.wrapDegrees(targetYaw-getYaw())/lerpSteps);setPitch(getPitch()+(targetPitch-getPitch())/lerpSteps);lerpSteps--;
+   }
+   if(!animationReady){visualTravel=getDataTracker().get(TRAVEL);animationReady=true;}
+   oldTravel=visualTravel;visualTravel+=(getDataTracker().get(TRAVEL)-visualTravel)*.60f;
+   oldSteer=visualSteer;visualSteer+=(getDataTracker().get(STEER)-visualSteer)*.32f;
+   oldRpm=visualRpm;visualRpm+=(getDataTracker().get(RPM)-visualRpm)*.25f;return;
   }
   boolean driven=getFirstPassenger() instanceof PlayerEntity&&getWorld().getTime()-inputTime<=8;
   int keys=driven?input:0;int turn=((keys&8)!=0?1:0)-((keys&4)!=0?1:0);
@@ -57,10 +73,10 @@ public class VehicleEntity extends Entity {
   float limit=(float)MathHelper.clamp(.12+.14*Math.sqrt(power)/(1+mass/120),.12,.65);
   float accel=(float)MathHelper.clamp(.012*torque/(1+mass/45),.004,.055);
   float desired=brake?0:drive*limit*(drive<0?.45f:1f);
-  float rate=brake?.07f:drive==0?.009f:Math.signum(desired)!=Math.signum(speed)&&speed!=0?.04f:accel;
+  float rate=brake?.055f:drive==0?.007f:Math.signum(desired)!=Math.signum(speed)&&speed!=0?.03f:accel*.8f;
   speed+=MathHelper.clamp(desired-speed,-rate,rate);
-  steering+=((float)turn-steering)*.22f;
-  if(Math.abs(speed)>.004f)setYaw(getYaw()+steering*5.0f*MathHelper.clamp(Math.abs(speed)/.16f,.2f,1f)*Math.signum(speed));
+  steering+=((float)turn-steering)*.16f;
+  if(Math.abs(speed)>.004f)setYaw(getYaw()+steering*3.8f*MathHelper.clamp(Math.abs(speed)/.16f,.2f,1f)*Math.signum(speed));
   double yaw=Math.toRadians(getYaw());Vec3d before=getPos(),vel=getVelocity();
   setVelocity(-Math.sin(yaw)*speed,Math.max(-.8,vel.y-.08),Math.cos(yaw)*speed);move(MovementType.SELF,getVelocity());
   if(isOnGround())setVelocity(getVelocity().x,0,getVelocity().z);
@@ -72,7 +88,7 @@ public class VehicleEntity extends Entity {
  }
  @Override protected void updatePassengerPosition(Entity passenger,Entity.PositionUpdater updater){
   if(!getPassengerList().contains(passenger))return;NbtCompound n=design();
-  double yaw=Math.toRadians(getYaw()),x=n.getDouble("seatX"),z=n.getDouble("seatZ");
+  double yaw=Math.toRadians(bodyYaw(getYaw())),x=n.getDouble("seatX"),z=n.getDouble("seatZ");
   updater.accept(passenger,getX()+x*Math.cos(yaw)-z*Math.sin(yaw),getY()+n.getDouble("seatY"),getZ()+x*Math.sin(yaw)+z*Math.cos(yaw));
  }
 }
