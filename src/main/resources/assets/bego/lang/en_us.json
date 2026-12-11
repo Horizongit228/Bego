@@ -1,1 +1,8 @@
-{"block.bego.brick":"Bego Brick"}
+{
+  "block.bego.brick": "Bego Brick",
+  "itemGroup.bego.brick": "Bego: Bricks",
+  "itemGroup.bego.plate": "Bego: Plates",
+  "itemGroup.bego.tile": "Bego: Tiles",
+  "itemGroup.bego.step": "Bego: Steps",
+  "itemGroup.bego.slope": "Bego: Slopes"
+}

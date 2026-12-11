@@ -15,19 +15,9 @@ public class Parts {
   if((type.equals("step")||type.equals("slope"))&&size[1]<2) continue;
   int w=size[0],d=size[1],h=type.equals("brick")?3:1;
   Identifier id=Identifier.of("bego",type+"_"+w+"x"+d+"_"+color);
-  Block b=Registry.register(Registries.BLOCK,id,new Block(AbstractBlock.Settings.create().strength(0.5f).nonOpaque()){
-   @Override protected VoxelShape getOutlineShape(BlockState state,BlockView world,BlockPos pos,ShapeContext context){
-    int x=8-w,z=8-d;
-    VoxelShape s=Block.createCuboidShape(x,0,z,x+2*w,h,z+2*d);
-    if(type.equals("step")||type.equals("slope")) for(int j=0;j<d;j++){
-     double top=type.equals("step")?(j>=d/2?3:1):1+2.0*j/(d-1);
-     s=VoxelShapes.union(s,Block.createCuboidShape(x,0,z+2*j,x+2*w,top,z+2*j+2));
-    }
-    return s;
-   }
-  });
+  Block b=Registry.register(Registries.BLOCK,id,new CatalogBlock(AbstractBlock.Settings.create().strength(0.5f).nonOpaque(),w,d,h,type));
   Item item=Registry.register(Registries.ITEM,id,new BlockItem(b,new Item.Settings()));
-  ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries->entries.add(item));
+  BegoGroups.add(type,item);
  }
  }
 }

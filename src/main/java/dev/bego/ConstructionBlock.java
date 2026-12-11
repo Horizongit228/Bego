@@ -33,6 +33,7 @@ public class ConstructionBlock extends Block {
   for(int i=0;i<8;i++) if(state.get(SLOTS[i])) {
    int x=(i%2)*8,z=(i/2)*4;
    shape=VoxelShapes.union(shape,Block.createCuboidShape(x,0,z,x+8,3,z+4));
+   for(int a=0;a<4;a++) for(int b=0;b<2;b++) shape=VoxelShapes.union(shape,Block.createCuboidShape(x+a*2+.35,3,z+b*2+.35,x+a*2+1.65,4,z+b*2+1.65));
   }
   return shape;
  }
@@ -40,6 +41,10 @@ public class ConstructionBlock extends Block {
   if(!stack.isOf(asItem())) return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
   int i=slot(hit.getPos().add(hit.getSide().getOffsetX()*0.001,0,hit.getSide().getOffsetZ()*0.001),pos);
   if(state.get(SLOTS[i])) return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+  if(hit.getSide().getAxis().isVertical()) return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+  double lx=hit.getPos().x-pos.getX()+hit.getSide().getOffsetX()*0.001;
+  double lz=hit.getPos().z-pos.getZ()+hit.getSide().getOffsetZ()*0.001;
+  if(lx<0||lx>=1||lz<0||lz>=1) return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
   if(!world.isClient) {
    world.setBlockState(pos,state.with(SLOTS[i],true),Block.NOTIFY_ALL);
    if(!player.isCreative()) stack.decrement(1);

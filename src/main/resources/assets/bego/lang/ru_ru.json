@@ -1,1 +1,8 @@
-{"block.bego.brick":"Кирпичик Bego"}
+{
+  "block.bego.brick": "Кирпичик Bego",
+  "itemGroup.bego.brick": "Bego: Кирпичи",
+  "itemGroup.bego.plate": "Bego: Пластины",
+  "itemGroup.bego.tile": "Bego: Плитки",
+  "itemGroup.bego.step": "Bego: Ступени",
+  "itemGroup.bego.slope": "Bego: Скосы"
+}

@@ -1,0 +1,19 @@
+package dev.bego;
+import java.util.*;
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
+import net.minecraft.item.*;
+import net.minecraft.registry.*;
+import net.minecraft.text.Text;
+import net.minecraft.util.Identifier;
+public final class BegoGroups {
+ private static final Map<String,List<Item>> ITEMS=new LinkedHashMap<>();
+ public static void add(String type,Item item){ ITEMS.computeIfAbsent(type,k->new ArrayList<>()).add(item); }
+ public static void register(){
+  for(var entry:ITEMS.entrySet()){
+   String type=entry.getKey(); List<Item> items=List.copyOf(entry.getValue());
+   Registry.register(Registries.ITEM_GROUP,Identifier.of("bego",type),
+    FabricItemGroup.builder().displayName(Text.translatable("itemGroup.bego."+type))
+    .icon(()->new ItemStack(items.get(0))).entries((context,output)->items.forEach(output::add)).build());
+  }
+ }
+}

@@ -37,7 +37,7 @@ for color in colors:
     els.append(box([x+.2,top,z+2*d-1.8],[x+1.8,top+.02,z+2*d-.2],True))
    put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'minecraft:block/{color}_concrete','particle':f'minecraft:block/{color}_concrete','logo':'bego:block/logo'},'elements':els})
    put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}'})
-   put(f'assets/bego/blockstates/{name}.json',{'variants':{'':{'model':f'bego:block/{name}'}}})
+   put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={direction}':{'model':f'bego:block/{name}','y':angle} for direction,angle in [('north',0),('east',90),('south',180),('west',270)]}})
    put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
    langs['en_us'][f'block.bego.{name}']=f'Bego {color.replace("_"," ")} {t} {w}x{d}'
    langs['ru_ru'][f'block.bego.{name}']=f'Bego '+{'brick':'кирпич','plate':'пластина','tile':'плитка','step':'ступень','slope':'скос'}[t]+f' {w}x{d} ({color})'

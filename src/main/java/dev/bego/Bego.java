@@ -11,6 +11,7 @@ public class Bego implements ModInitializer {
   Identifier id = Identifier.of("bego","brick");
   Block brick = Registry.register(Registries.BLOCK,id,new ConstructionBlock(AbstractBlock.Settings.create().strength(0.5f).nonOpaque()));
   Item item = Registry.register(Registries.ITEM,id,new BlockItem(brick,new Item.Settings()));
-  ItemGroupEvents.modifyEntriesEvent(ItemGroups.BUILDING_BLOCKS).register(entries -> entries.add(item));
+  BegoGroups.add("brick", item);
+  BegoGroups.register();
  }
 }
