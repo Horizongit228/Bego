@@ -4,5 +4,6 @@
   "itemGroup.bego.plate": "Bego: Пластины",
   "itemGroup.bego.tile": "Bego: Плитки",
   "itemGroup.bego.step": "Bego: Ступени",
-  "itemGroup.bego.slope": "Bego: Скосы"
+  "itemGroup.bego.slope": "Bego: Скосы",
+  "message.bego.blocked": "Bego: здесь недостаточно места"
 }

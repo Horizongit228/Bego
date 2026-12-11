@@ -1,2 +1,2 @@
-# Bego 0.5.0
-Experimental mixed-part assemblies, block entity persistence, enlarged item GUI models. Right click catalog part with another catalog part to combine; empty hand removes a piece. Bounding-box collision, no cross-block pieces. Java 21 / Fabric 1.21.1.
+# Bego 0.6.0
+Mixed-part assemblies with adjacent-cell continuation at block boundaries, placement feedback and rollback on failed conversion. Individual pieces still must fit in one cell; spanning pieces are not implemented. Bounding-box collision. Java 21 / Fabric 1.21.1.

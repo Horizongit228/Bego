@@ -33,7 +33,8 @@ public class CatalogBlock extends Block {
   if(!world.isClient){
    int[] d=dimensions(state);world.setBlockState(pos,Bego.ASSEMBLY.getDefaultState(),Block.NOTIFY_ALL);
    if(world.getBlockEntity(pos) instanceof Assembly a){a.pieces.add(new Assembly.Piece(state,8-d[0]/2,0,8-d[2]/2,d[0],d[1],d[2]));
-    if(AssemblyBlock.add(a,other.getDefaultState().with(FACING,player.getHorizontalFacing()),hit,player)){if(!player.isCreative())stack.decrement(1);}a.sync();}
+    BlockState part=other.getDefaultState().with(FACING,player.getHorizontalFacing());
+    if(AssemblyBlock.add(a,part,hit,player)||AssemblyBlock.addNeighbor(world,pos,part,hit,player)){if(!player.isCreative())stack.decrement(1);a.sync();}else{a.pieces.clear();world.setBlockState(pos,state,Block.NOTIFY_ALL);player.sendMessage(net.minecraft.text.Text.translatable("message.bego.blocked"),true);}}
   }return net.minecraft.util.ItemActionResult.SUCCESS;
  }
  @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){builder.add(FACING);}

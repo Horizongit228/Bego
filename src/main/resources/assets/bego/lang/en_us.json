@@ -4,5 +4,6 @@
   "itemGroup.bego.plate": "Bego: Plates",
   "itemGroup.bego.tile": "Bego: Tiles",
   "itemGroup.bego.step": "Bego: Steps",
-  "itemGroup.bego.slope": "Bego: Slopes"
+  "itemGroup.bego.slope": "Bego: Slopes",
+  "message.bego.blocked": "Bego: not enough space"
 }

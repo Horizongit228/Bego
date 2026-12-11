@@ -20,19 +20,37 @@ public class AssemblyBlock extends BlockWithEntity {
  @Override protected ItemActionResult onUseWithItem(ItemStack stack,BlockState s,World w,BlockPos pos,PlayerEntity player,Hand hand,BlockHitResult hit){
   if(!(stack.getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock cb)||!(w.getBlockEntity(pos) instanceof Assembly a))return ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
   BlockState part=cb.getDefaultState().with(CatalogBlock.FACING,player.getHorizontalFacing());
-  if(!w.isClient && add(a,part,hit,player)){if(!player.isCreative())stack.decrement(1);}
+  if(!w.isClient){if(add(a,part,hit,player)||addNeighbor(w,pos,part,hit,player)){if(!player.isCreative())stack.decrement(1);}else player.sendMessage(net.minecraft.text.Text.translatable("message.bego.blocked"),true);}
   return ItemActionResult.SUCCESS;
  }
  static boolean add(Assembly a,BlockState part,BlockHitResult hit,PlayerEntity player){
   CatalogBlock cb=(CatalogBlock)part.getBlock();int[] dims=cb.dimensions(part);int w=dims[0],h=dims[1],d=dims[2];Vec3d v=hit.getPos().subtract(Vec3d.of(a.getPos()));Direction side=hit.getSide();
-  int x=(int)Math.floor(v.x*8)*2-w/2,z=(int)Math.floor(v.z*8)*2-d/2,y=(int)Math.floor(v.y*16+.01);
+  int x=(int)Math.round(v.x*8-w/4.0)*2,z=(int)Math.round(v.z*8-d/4.0)*2,y=(int)Math.round(v.y*16);
   x=Math.floorDiv(x,2)*2;z=Math.floorDiv(z,2)*2;
   if(side==Direction.EAST)x=(int)Math.round(v.x*16);if(side==Direction.WEST)x=(int)Math.round(v.x*16)-w;
   if(side==Direction.SOUTH)z=(int)Math.round(v.z*16);if(side==Direction.NORTH)z=(int)Math.round(v.z*16)-d;
   if(side==Direction.DOWN)y=(int)Math.round(v.y*16)-h;
-  x=Math.max(0,Math.min(16-w,x));z=Math.max(0,Math.min(16-d,z));if(y<0||y+h>16)return false;
+  if(x<0||z<0||x+w>16||z+d>16||y<0||y+h>16)return false;
   for(var p:a.pieces)if(x<p.x()+p.w()&&x+w>p.x()&&y<p.y()+p.h()&&y+h>p.y()&&z<p.z()+p.d()&&z+d>p.z())return false;
   a.pieces.add(new Assembly.Piece(part,x,y,z,w,h,d));a.sync();return true;
+ }
+ static boolean addNeighbor(World world,BlockPos origin,BlockState part,BlockHitResult hit,PlayerEntity player){
+  Direction side=hit.getSide();BlockPos target=origin.offset(side);
+  if(!world.isInBuildLimit(target)||!world.getWorldBorder().contains(target)||!world.canPlayerModifyAt(player,target))return false;
+  BlockState old=world.getBlockState(target);
+  if(!old.isAir()&&!old.isOf(Bego.ASSEMBLY))return false;
+  int[] dims=((CatalogBlock)part.getBlock()).dimensions(part);int w=dims[0],h=dims[1],d=dims[2];
+  Vec3d v=hit.getPos().subtract(Vec3d.of(origin));
+  double edge=switch(side){case EAST->v.x;case WEST->1-v.x;case UP->v.y;case DOWN->1-v.y;case SOUTH->v.z;case NORTH->1-v.z;};
+  if(edge<0.999)return false;
+  int x=Math.max(0,Math.min(16-w,(int)Math.round(v.x*8-w/4.0)*2));
+  int z=Math.max(0,Math.min(16-d,(int)Math.round(v.z*8-d/4.0)*2));
+  int y=Math.max(0,Math.min(16-h,(int)Math.round(v.y*16)));
+  switch(side){case EAST->x=0;case WEST->x=16-w;case SOUTH->z=0;case NORTH->z=16-d;case UP->y=0;case DOWN->y=16-h;}
+  if(world.getBlockEntity(target) instanceof Assembly existing){
+   for(var p:existing.pieces)if(x<p.x()+p.w()&&x+w>p.x()&&y<p.y()+p.h()&&y+h>p.y()&&z<p.z()+p.d()&&z+d>p.z())return false;
+  }else if(!world.setBlockState(target,Bego.ASSEMBLY.getDefaultState(),Block.NOTIFY_ALL))return false;
+  if(world.getBlockEntity(target) instanceof Assembly next){next.pieces.add(new Assembly.Piece(part,x,y,z,w,h,d));next.sync();return true;}return false;
  }
  @Override protected ActionResult onUse(BlockState s,World w,BlockPos pos,PlayerEntity player,BlockHitResult hit){
   if(!player.getMainHandStack().isEmpty()||!(w.getBlockEntity(pos) instanceof Assembly a))return ActionResult.PASS;
