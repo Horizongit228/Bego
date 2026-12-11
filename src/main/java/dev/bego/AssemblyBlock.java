@@ -42,7 +42,9 @@ public class AssemblyBlock extends BlockWithEntity {
   int[] dims=((CatalogBlock)part.getBlock()).dimensions(part);int w=dims[0],h=dims[1],d=dims[2];
   Vec3d v=hit.getPos().subtract(Vec3d.of(origin));
   double edge=switch(side){case EAST->v.x;case WEST->1-v.x;case UP->v.y;case DOWN->1-v.y;case SOUTH->v.z;case NORTH->1-v.z;};
-  if(edge<0.999)return false;
+  // Allow continuation when a piece would overflow the current cell.
+  double reach=switch(side.getAxis()){case X->w/16.0;case Y->h/16.0;case Z->d/16.0;};
+  if(edge+reach<0.999)return false;
   int x=Math.max(0,Math.min(16-w,(int)Math.round(v.x*8-w/4.0)*2));
   int z=Math.max(0,Math.min(16-d,(int)Math.round(v.z*8-d/4.0)*2));
   int y=Math.max(0,Math.min(16-h,(int)Math.round(v.y*16)));
