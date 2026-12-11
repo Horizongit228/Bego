@@ -11,7 +11,7 @@
   "message.bego.snap": "Snap: hold Shift for precision placement",
   "message.bego.tile_blocked": "Parts cannot be attached on top of a smooth tile",
   "itemGroup.bego.mechanics": "Bego: Mechanics",
-  "item.bego.vehicle_tool": "Bego Vehicle Assembler",
+  "item.bego.vehicle_tool": "Bego Vehicle Workshop",
   "entity.bego.vehicle": "Bego Vehicle",
   "block.bego.wheel": "Bego Wheel",
   "block.bego.engine": "Bego Engine",
@@ -49,5 +49,13 @@
   "message.bego.move_blocked": "Move blocked: collision or permission",
   "key.bego.nudge_out": "Nudge part outward (1 pixel)",
   "key.bego.nudge_in": "Nudge part inward (1 pixel)",
-  "message.bego.axle_no_pair": "Aim at the axle face of a wheel opposite a coaxial wheel (up to 12 blocks)"
+  "message.bego.axle_no_pair": "Aim at the axle face of a wheel opposite a coaxial wheel (up to 12 blocks)",
+  "workshop.bego.status": "Parts: %s | Wheels: %s/4 | Engines: %s | Seats: %s | Axles: %s",
+  "workshop.bego.target": "Aim at a vehicle part",
+  "workshop.bego.limit": "Limit: 2048 parts, 24×12×24 blocks",
+  "workshop.bego.activated": "Activated vehicle with %s parts. Right-click to ride",
+  "workshop.bego.parked": "Vehicle restored to editable parts",
+  "workshop.bego.park_failed": "Stop, dismount and clear space. Creative owner only",
+  "workshop.bego.blueprint_static": "Blueprint built as individual editable parts",
+  "workshop.bego.speed": "Speed: %s km/h | Space: brake | Shift: dismount"
 }

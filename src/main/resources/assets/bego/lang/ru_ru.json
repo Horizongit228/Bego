@@ -11,7 +11,7 @@
   "message.bego.snap": "Привязка: удерживайте Shift для точного размещения",
   "message.bego.tile_blocked": "На гладкую плитку нельзя установить деталь",
   "itemGroup.bego.mechanics": "Bego: Механизмы",
-  "item.bego.vehicle_tool": "Bego: Сборщик транспорта",
+  "item.bego.vehicle_tool": "Bego: Сборщик и редактор машин",
   "entity.bego.vehicle": "Транспорт Bego",
   "block.bego.wheel": "Bego: Колесо",
   "block.bego.engine": "Bego: Двигатель",
@@ -49,5 +49,13 @@
   "message.bego.move_blocked": "Сдвиг невозможен: препятствие или нет доступа",
   "key.bego.nudge_out": "Сдвиг детали наружу (1 пиксель)",
   "key.bego.nudge_in": "Сдвиг детали внутрь (1 пиксель)",
-  "message.bego.axle_no_pair": "Наведитесь на боковую грань колеса напротив соосного колеса (до 12 блоков)"
+  "message.bego.axle_no_pair": "Наведитесь на боковую грань колеса напротив соосного колеса (до 12 блоков)",
+  "workshop.bego.status": "Детали: %s | Колёса: %s/4 | Двигатели: %s | Сиденья: %s | Оси: %s",
+  "workshop.bego.target": "Наведитесь на деталь машины",
+  "workshop.bego.limit": "Лимит: 2048 деталей, 24×12×24 блока",
+  "workshop.bego.activated": "Машина из %s деталей активирована. ПКМ — сесть",
+  "workshop.bego.parked": "Машина разобрана в редактируемую конструкцию",
+  "workshop.bego.park_failed": "Остановите машину, выйдите и освободите место. Только владелец в креативе",
+  "workshop.bego.blueprint_static": "Чертёж построен из отдельных деталей. Можно редактировать",
+  "workshop.bego.speed": "Скорость: %s км/ч | Пробел — тормоз | Shift — выход"
 }

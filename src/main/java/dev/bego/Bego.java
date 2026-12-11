@@ -5,6 +5,7 @@ import net.minecraft.block.*;
 import net.minecraft.item.*;
 import net.minecraft.registry.*;
 import net.minecraft.util.Identifier;
+import net.minecraft.util.ActionResult;
 public class Bego implements ModInitializer {
  public static Block ASSEMBLY;
  public static net.minecraft.entity.EntityType<VehicleEntity> VEHICLE;
@@ -25,6 +26,7 @@ public class Bego implements ModInitializer {
   Item precision=Registry.register(Registries.ITEM,Identifier.of("bego","precision_tool"),new PrecisionTool(new Item.Settings().maxCount(1)));
   // Retain the old item ID for saves; key bindings replace the creative-tab tool.
   net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(PrecisionTool::use);
+  net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register((player,world,hand,hit)->player.getStackInHand(hand).getItem() instanceof VehicleTool?VehicleWorkshop.activate(player,world,hit,player.isSneaking()):ActionResult.PASS);
   BegoGroups.register();
  }
 }

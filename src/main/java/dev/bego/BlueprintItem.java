@@ -150,7 +150,14 @@ public final class BlueprintItem extends Item {
   if(!p.isCreative()||!p.getAbilities().allowModifyWorld){p.sendMessage(Text.translatable("vehicle.bego.creative"),true);return ActionResult.FAIL;}
   List<BuildEngine.Plan> list=layout(name);
   if(!validLayout(list)){p.sendMessage(Text.translatable("vehicle.bego.invalid_blueprint"),true);return ActionResult.FAIL;}
-  if(!VehicleDesign.spawn((ServerWorld)ctx.getWorld(),p,ctx.getBlockPos().offset(ctx.getSide()),VehicleDesign.encode(list,p.getUuid()))){p.sendMessage(Text.translatable("vehicle.bego.blocked"),true);return ActionResult.FAIL;}
+  var data=VehicleDesign.encode(list,p.getUuid());
+  var ground=ctx.getBlockPos().offset(ctx.getSide());
+  if(p.isSneaking()){
+   var plans=VehicleWorkshop.restorePlans(data,ground.getX()+.5,ground.getY(),ground.getZ()+.5,Math.round(p.getYaw()/90f)-VehicleDesign.frontQuarter(data));
+   boolean ok=VehicleWorkshop.build(ctx.getWorld(),p,plans);
+   p.sendMessage(Text.translatable(ok?"workshop.bego.blueprint_static":"vehicle.bego.blocked"),true);return ok?ActionResult.SUCCESS:ActionResult.FAIL;
+  }
+  if(!VehicleDesign.spawn((ServerWorld)ctx.getWorld(),p,ground,data)){p.sendMessage(Text.translatable("vehicle.bego.blocked"),true);return ActionResult.FAIL;}
   p.sendMessage(Text.translatable("vehicle.bego.spawned",list.size()),true);return ActionResult.SUCCESS;
  }
 }

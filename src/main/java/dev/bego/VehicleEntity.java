@@ -11,6 +11,8 @@ public class VehicleEntity extends Entity {
  private static final TrackedData<Float> TRAVEL=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
  private static final TrackedData<Float> STEER=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
  private static final TrackedData<Float> RPM=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
+ private static final TrackedData<Float> SPEED=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
+ public float speedKmh(){return Math.abs(getDataTracker().get(SPEED))*72f;}
  private int input;private long inputTime=-100;
  private float speed,steering;
  private int frontQuarter;
@@ -26,7 +28,7 @@ public class VehicleEntity extends Entity {
  public float rpm(float delta){return MathHelper.lerp(delta,oldRpm,visualRpm);}
 
  public VehicleEntity(EntityType<? extends VehicleEntity> type,World world){super(type,world);}
- @Override protected void initDataTracker(DataTracker.Builder b){b.add(DESIGN,new NbtCompound());b.add(TRAVEL,0f);b.add(STEER,0f);b.add(RPM,0f);}
+ @Override protected void initDataTracker(DataTracker.Builder b){b.add(DESIGN,new NbtCompound());b.add(TRAVEL,0f);b.add(STEER,0f);b.add(RPM,0f);b.add(SPEED,0f);}
  public NbtCompound design(){return getDataTracker().get(DESIGN);}
  public void setDesign(NbtCompound n){frontQuarter=VehicleDesign.frontQuarter(n);getDataTracker().set(DESIGN,n);setBoundingBox(calculateBoundingBox());}
  @Override public void onTrackedDataSet(TrackedData<?> data){super.onTrackedDataSet(data);if(DESIGN.equals(data)){frontQuarter=VehicleDesign.frontQuarter(design());setBoundingBox(calculateBoundingBox());}}
@@ -44,7 +46,10 @@ public class VehicleEntity extends Entity {
  @Override protected boolean canAddPassenger(Entity p){return !hasPassengers()&&p instanceof PlayerEntity;}
  @Override public ActionResult interact(PlayerEntity p,Hand hand){
   if(getWorld().isClient)return ActionResult.SUCCESS;
-  if(p.isSneaking()&&p.isCreative()&&!hasPassengers()&&design().containsUuid("owner")&&design().getUuid("owner").equals(p.getUuid())){discard();return ActionResult.SUCCESS;}
+  if(p.getStackInHand(hand).getItem() instanceof VehicleTool||p.isSneaking()){
+   boolean ok=VehicleWorkshop.park(this,p);
+   p.sendMessage(net.minecraft.text.Text.translatable(ok?"workshop.bego.parked":"workshop.bego.park_failed"),true);return ActionResult.SUCCESS;
+  }
   if(!hasPassengers())p.startRiding(this);return ActionResult.SUCCESS;
  }
  public void input(PlayerEntity p,int bits){if(getFirstPassenger()==p){input=bits&31;inputTime=getWorld().getTime();}}
@@ -82,7 +87,7 @@ public class VehicleEntity extends Entity {
   if(isOnGround())setVelocity(getVelocity().x,0,getVelocity().z);
   Vec3d moved=getPos().subtract(before);float traveled=(float)(-Math.sin(yaw)*moved.x+Math.cos(yaw)*moved.z);
   if(horizontalCollision){speed=0;setVelocity(0,getVelocity().y,0);}
-  getDataTracker().set(TRAVEL,getDataTracker().get(TRAVEL)+traveled);
+  getDataTracker().set(SPEED,traveled);getDataTracker().set(TRAVEL,getDataTracker().get(TRAVEL)+traveled);
   getDataTracker().set(STEER,steering*28f);
   getDataTracker().set(RPM,driven?(float)MathHelper.clamp(.15+Math.abs(speed)/limit*.85,0,1):0f);
  }
