@@ -10,9 +10,12 @@ import net.minecraft.util.shape.*;
 import net.minecraft.world.BlockView;
 public class CatalogBlock extends Block {
  public static final DirectionProperty FACING=Properties.HORIZONTAL_FACING;
+ private int width,depth,height;
+ public int[] dimensions(BlockState s){boolean swap=s.get(FACING).getAxis()==Direction.Axis.X;return new int[]{swap?depth:width,height,swap?width:depth};}
  private final VoxelShape[] shapes=new VoxelShape[4];
  public CatalogBlock(Settings settings,int w,int d,int h,String type){
   super(settings);setDefaultState(getStateManager().getDefaultState().with(FACING,Direction.NORTH));
+  width=2*w;depth=2*d;height=(type.equals("step")||type.equals("slope"))?3:h;
   int x=8-w,z=8-d;
   VoxelShape base=Block.createCuboidShape(x,0,z,x+2*w,h,z+2*d);
   if(type.equals("step")||type.equals("slope")) for(int j=0;j<d;j++){
@@ -24,6 +27,14 @@ public class CatalogBlock extends Block {
   shapes[0]=base;
   for(int i=1;i<4;i++){ VoxelShape prev=shapes[i-1]; VoxelShape[] next={VoxelShapes.empty()};
    prev.forEachBox((a,b,c,e,f,g)->next[0]=VoxelShapes.union(next[0],VoxelShapes.cuboid(1-g,b,a,1-c,f,e))); shapes[i]=next[0]; }
+ }
+ @Override protected net.minecraft.util.ItemActionResult onUseWithItem(net.minecraft.item.ItemStack stack,BlockState state,net.minecraft.world.World world,BlockPos pos,net.minecraft.entity.player.PlayerEntity player,net.minecraft.util.Hand hand,net.minecraft.util.hit.BlockHitResult hit){
+  if(!(stack.getItem() instanceof net.minecraft.item.BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock other))return net.minecraft.util.ItemActionResult.PASS_TO_DEFAULT_BLOCK_INTERACTION;
+  if(!world.isClient){
+   int[] d=dimensions(state);world.setBlockState(pos,Bego.ASSEMBLY.getDefaultState(),Block.NOTIFY_ALL);
+   if(world.getBlockEntity(pos) instanceof Assembly a){a.pieces.add(new Assembly.Piece(state,8-d[0]/2,0,8-d[2]/2,d[0],d[1],d[2]));
+    if(AssemblyBlock.add(a,other.getDefaultState().with(FACING,player.getHorizontalFacing()),hit,player)){if(!player.isCreative())stack.decrement(1);}a.sync();}
+  }return net.minecraft.util.ItemActionResult.SUCCESS;
  }
  @Override protected void appendProperties(StateManager.Builder<Block,BlockState> builder){builder.add(FACING);}
  @Override public BlockState getPlacementState(ItemPlacementContext ctx){return getDefaultState().with(FACING,ctx.getHorizontalPlayerFacing());}

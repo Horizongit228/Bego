@@ -36,7 +36,7 @@ for color in colors:
     top=3 if t in ['step','slope'] else h
     els.append(box([x+.2,top,z+2*d-1.8],[x+1.8,top+.02,z+2*d-.2],True))
    put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'minecraft:block/{color}_concrete','particle':f'minecraft:block/{color}_concrete','logo':'bego:block/logo'},'elements':els})
-   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}'})
+   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':{'rotation':[30,225,0],'translation':[0,(8-h/2)*min(3.2,12/max(2*w,2*d,4)),0],'scale':[min(3.2,12/max(2*w,2*d,4))]*3},'ground':{'translation':[0,3,0],'scale':[0.7]*3},'fixed':{'rotation':[0,180,0],'translation':[0,4,0],'scale':[1.2]*3}}})
    put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={direction}':{'model':f'bego:block/{name}','y':angle} for direction,angle in [('north',0),('east',90),('south',180),('west',270)]}})
    put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
    langs['en_us'][f'block.bego.{name}']=f'Bego {color.replace("_"," ")} {t} {w}x{d}'
@@ -50,3 +50,5 @@ p=root/'assets/bego/models/block/brick.json'
 m=json.loads(p.read_text());m['textures']['logo']='bego:block/logo'
 for e in m['elements'][1:]:e['faces']['up']={'texture':'#logo','uv':[0,0,16,16]}
 put(str(p.relative_to(root)),m)
+
+put('assets/bego/models/item/brick.json',{'parent':'bego:block/brick','display':{'gui':{'rotation':[30,225,0],'translation':[0,9,0],'scale':[1.5,1.5,1.5]}}})
