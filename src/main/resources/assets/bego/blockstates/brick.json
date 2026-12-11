@@ -1,1 +1,1 @@
-{"variants":{"":{"model":"bego:block/brick"}}}
+{"multipart":[{"when":{"slot0":"true"},"apply":{"model":"bego:block/slot0"}},{"when":{"slot1":"true"},"apply":{"model":"bego:block/slot1"}},{"when":{"slot2":"true"},"apply":{"model":"bego:block/slot2"}},{"when":{"slot3":"true"},"apply":{"model":"bego:block/slot3"}},{"when":{"slot4":"true"},"apply":{"model":"bego:block/slot4"}},{"when":{"slot5":"true"},"apply":{"model":"bego:block/slot5"}},{"when":{"slot6":"true"},"apply":{"model":"bego:block/slot6"}},{"when":{"slot7":"true"},"apply":{"model":"bego:block/slot7"}}]}
