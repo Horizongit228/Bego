@@ -39,7 +39,13 @@ public class BegoClient implements ClientModInitializer {
     }
     illumination=LightmapTextureManager.pack(block,sky);
    }
-   for(var p:a.renderPieces()){m.push();m.translate((p.x()-(8-p.w()/2.0))/16.0,p.y()/16.0,(p.z()-(8-p.d()/2.0))/16.0);MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(p.state(),m,v,illumination,overlay);m.pop();}
+   for(var p:a.renderPieces()){m.push();m.translate((p.x()-(8-p.w()/2.0))/16.0,p.y()/16.0,(p.z()-(8-p.d()/2.0))/16.0);PartRenderScale.apply(m,p.state(),p.w(),p.h(),p.d());MinecraftClient.getInstance().getBlockRenderManager().renderBlockAsEntity(p.state(),m,v,illumination,overlay);m.pop();}
+  });
+  KeyBinding nudgeOut=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bego.nudge_out",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_G,"category.bego"));
+  KeyBinding nudgeIn=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bego.nudge_in",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_H,"category.bego"));
+  ClientTickEvents.END_CLIENT_TICK.register(client->{
+   boolean out=nudgeOut.wasPressed(),in=nudgeIn.wasPressed();
+   if(client.player!=null&&client.currentScreen==null&&!client.player.hasVehicle()&&(out||in)&&ClientPlayNetworking.canSend(PixelKeys.Nudge.ID))ClientPlayNetworking.send(new PixelKeys.Nudge(in&&!out));
   });
   KeyBinding rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bego.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.bego"));
   ClientTickEvents.END_CLIENT_TICK.register(client->{if(client.player==null){turns=0;cachedWorld=null;cachedPlan=null;previewBoxes=java.util.List.of();return;}while(rotate.wasPressed())if(client.player.getMainHandStack().getItem() instanceof BlockItem bi&&bi.getBlock() instanceof CatalogBlock&&ClientPlayNetworking.canSend(RotationControl.Rotate.ID)){turns=(turns+1)%4;ClientPlayNetworking.send(new RotationControl.Rotate());}});
@@ -76,7 +82,7 @@ public class BegoClient implements ClientModInitializer {
   });
   WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
    MinecraftClient c=MinecraftClient.getInstance();if(c.player==null||c.world==null||!(c.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK||!(c.player.getMainHandStack().getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock cb)||ctx.consumers()==null||ctx.matrixStack()==null)return;
-   var plan=BuildEngine.plan(c.world,hit,BuildEngine.oriented(cb,c.player,turns),!c.player.isSneaking());if(cachedWorld!=c.world||!plan.equals(cachedPlan)){
+   var plan=BuildEngine.plan(c.world,hit,BuildEngine.oriented(cb,c.player,turns),!c.player.isSneaking());if(plan==null){cachedPlan=null;previewBoxes=java.util.List.of();return;}if(cachedWorld!=c.world||!plan.equals(cachedPlan)){
     cachedWorld=c.world;cachedPlan=plan;checkedTick=Long.MIN_VALUE;
     java.util.List<net.minecraft.util.math.Box> boxes=new java.util.ArrayList<>();
     for(BlockPos pos:plan.cells())BuildEngine.clipped(plan.local(pos,new java.util.UUID(0,0))).forEachBox((a,b,d,e,f,g)->boxes.add(new net.minecraft.util.math.Box(a+pos.getX(),b+pos.getY(),d+pos.getZ(),e+pos.getX(),f+pos.getY(),g+pos.getZ())));

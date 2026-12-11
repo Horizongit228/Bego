@@ -46,5 +46,8 @@
   "itemGroup.bego.tools": "Bego: Tools",
   "item.bego.precision_tool": "Pixel mover",
   "message.bego.moved_pixel": "Moved part by 1 pixel",
-  "message.bego.move_blocked": "Move blocked: collision or permission"
+  "message.bego.move_blocked": "Move blocked: collision or permission",
+  "key.bego.nudge_out": "Nudge part outward (1 pixel)",
+  "key.bego.nudge_in": "Nudge part inward (1 pixel)",
+  "message.bego.axle_no_pair": "Aim at the axle face of a wheel opposite a coaxial wheel (up to 12 blocks)"
 }

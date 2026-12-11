@@ -46,5 +46,8 @@
   "itemGroup.bego.tools": "Bego: Инструменты",
   "item.bego.precision_tool": "Пиксельный перемещатель",
   "message.bego.moved_pixel": "Деталь сдвинута на 1 пиксель",
-  "message.bego.move_blocked": "Сдвиг невозможен: препятствие или нет доступа"
+  "message.bego.move_blocked": "Сдвиг невозможен: препятствие или нет доступа",
+  "key.bego.nudge_out": "Сдвиг детали наружу (1 пиксель)",
+  "key.bego.nudge_in": "Сдвиг детали внутрь (1 пиксель)",
+  "message.bego.axle_no_pair": "Наведитесь на боковую грань колеса напротив соосного колеса (до 12 блоков)"
 }

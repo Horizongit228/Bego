@@ -18,3 +18,6 @@ Vehicle forward and steering use the seat's open side, including old designs. Cl
 
 ## 0.15.0 — Pixel Precision
 Shift + placement snaps all axes to a 1/16 block grid rather than the stud grid. Pixel mover tool: right-click a face to translate the selected catalog part outward by one unit; Shift-right-click moves inward. Preview uses the same validation as the server. Preserves piece UUID, rotation and inventory; validates source/destination permissions and collisions before moving, including multi-cell parts. Legacy multipart brick and active vehicle entities are not movable with this tool.
+
+## 0.16.0 — Direct editing and automatic axles
+G/H move the targeted catalog piece outward/inward by one pixel without a tool; remappable keys. Old tool ID retained for saved inventories but hidden from creative tabs. Hold an axle and click the inner axial face of a wheel: nearest coaxial wheel determines exact gap (1–192 pixels), including across blocks. Shared placement preview and server collision validation; one axle item per fitted shaft. Variable dimensions are preserved in assembly NBT and vehicle design NBT, and rendered at the correct length. Moving wheels later does not automatically resize an existing shaft. Static constructions only for nudging. Existing vehicle designs fall back to original part dimensions.

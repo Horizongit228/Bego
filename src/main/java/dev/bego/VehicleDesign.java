@@ -33,7 +33,7 @@ public final class VehicleDesign {
   if(seat==null||wheels<4||engines<1)throw new IllegalArgumentException("missing parts");
   NbtCompound data=new NbtCompound();NbtList entries=new NbtList();double cx=(minX+maxX)/2.0,cz=(minZ+maxZ)/2.0;
   for(var p:list){
-   NbtCompound e=new NbtCompound();e.put("state",NbtHelper.fromBlockState(p.state()));e.putDouble("x",(p.x()-cx-8+p.w()/2.0)/16);e.putDouble("y",(p.y()-minY)/16.0);e.putDouble("z",(p.z()-cz-8+p.d()/2.0)/16);entries.add(e);
+   NbtCompound e=new NbtCompound();e.put("state",NbtHelper.fromBlockState(p.state()));e.putDouble("x",(p.x()-cx-8+p.w()/2.0)/16);e.putDouble("y",(p.y()-minY)/16.0);e.putDouble("z",(p.z()-cz-8+p.d()/2.0)/16);e.putInt("w",p.w());e.putInt("h",p.h());e.putInt("d",p.d());entries.add(e);
   }
   data.put("parts",entries);data.putDouble("width",(maxX-minX)/16.0);data.putDouble("height",(maxY-minY)/16.0);data.putDouble("depth",(maxZ-minZ)/16.0);
   data.putDouble("seatX",(seat.x()+seat.w()/2.0-cx)/16);data.putDouble("seatY",(seat.y()+2-minY)/16.0);data.putDouble("seatZ",(seat.z()+seat.d()/2.0-cz)/16);

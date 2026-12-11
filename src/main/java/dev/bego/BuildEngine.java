@@ -17,6 +17,10 @@ public final class BuildEngine {
  }
  public static BlockState oriented(CatalogBlock cb,PlayerEntity player,int turns){return cb.getDefaultState().with(CatalogBlock.FACING,BlockRotation.values()[Math.floorMod(turns,4)].rotate(player.getHorizontalFacing()));}
  public static Plan plan(World world,BlockHitResult hit,BlockState part,boolean snap){
+  if(VehicleParts.kind(part).equals("axle")){
+   var wheel=target(world,hit);
+   if(wheel!=null&&VehicleParts.wheel(wheel.state()))return AxleFit.plan(world,hit,wheel,part);
+  }
   int[] dims=((CatalogBlock)part.getBlock()).dimensions(part);int w=dims[0],h=dims[1],d=dims[2];Vec3d v=hit.getPos();Direction side=hit.getSide();
   int x=snap?(int)Math.round(v.x*8-w/4.0)*2:(int)Math.round(v.x*16-w/2.0),y=(int)Math.round(v.y*16),z=snap?(int)Math.round(v.z*8-d/4.0)*2:(int)Math.round(v.z*16-d/2.0);
   switch(side){case EAST->x=(int)Math.round(v.x*16);case WEST->x=(int)Math.round(v.x*16)-w;case UP->y=(int)Math.round(v.y*16);case DOWN->y=(int)Math.round(v.y*16)-h;case SOUTH->z=(int)Math.round(v.z*16);case NORTH->z=(int)Math.round(v.z*16)-d;}
@@ -54,6 +58,7 @@ public final class BuildEngine {
  }
  public static VoxelShape shape(Assembly.Piece p){
   if(!(p.state().getBlock() instanceof CatalogBlock cb))return VoxelShapes.empty();
+  if(VehicleParts.kind(p.state()).equals("axle"))return VoxelShapes.cuboid(p.x()/16.0,p.y()/16.0,p.z()/16.0,(p.x()+p.w())/16.0,(p.y()+p.h())/16.0,(p.z()+p.d())/16.0);
   return cb.body(p.state()).offset((p.x()-8+p.w()/2.0)/16.0,p.y()/16.0,(p.z()-8+p.d()/2.0)/16.0);
  }
  public static VoxelShape clipped(Assembly.Piece p){
@@ -81,7 +86,7 @@ public final class BuildEngine {
  }
  public static boolean valid(World world,PlayerEntity player,Plan plan){return valid(world,player,plan,null,null);}
  private static boolean valid(World world,PlayerEntity player,Plan plan,UUID ignore,BlockPos standaloneSource){
-  if(blockedByTile(world,plan,ignore,standaloneSource))return false;
+  if(plan==null||blockedByTile(world,plan,ignore,standaloneSource))return false;
   for(BlockPos pos:plan.cells()){
    if(!world.isInBuildLimit(pos)||!world.getWorldBorder().contains(pos)||!world.isChunkLoaded(pos)||!world.canPlayerModifyAt(player,pos))return false;
    BlockState old=world.getBlockState(pos);VoxelShape candidate=clipped(plan.local(pos,new UUID(0,0)));
@@ -93,15 +98,21 @@ public final class BuildEngine {
  }
  public static boolean place(World world,PlayerEntity player,Plan plan){
   if(!valid(world,player,plan))return false;UUID id=UUID.randomUUID();
-  for(BlockPos pos:plan.cells()){
-   Assembly.Piece piece=plan.local(pos,id);if(clipped(piece).isEmpty())continue;
-   BlockState old=world.getBlockState(pos);
+  Map<BlockPos,Assembly.Piece> next=new LinkedHashMap<>();
+  for(BlockPos pos:plan.cells()){var piece=plan.local(pos,id);if(!clipped(piece).isEmpty())next.put(pos,piece);}
+  Map<BlockPos,BlockState> prepared=new LinkedHashMap<>();
+  for(BlockPos pos:next.keySet()){
+   if(world.getBlockEntity(pos) instanceof Assembly)continue;
+   BlockState old=world.getBlockState(pos);prepared.put(pos,old);
+   world.setBlockState(pos,Bego.ASSEMBLY.getDefaultState(),Block.NOTIFY_ALL);
    if(!(world.getBlockEntity(pos) instanceof Assembly)){
-    world.setBlockState(pos,Bego.ASSEMBLY.getDefaultState(),Block.NOTIFY_ALL);
-    if(world.getBlockEntity(pos) instanceof Assembly a&&old.getBlock() instanceof CatalogBlock)a.pieces.add(standalone(old));
+    for(var entry:prepared.entrySet())world.setBlockState(entry.getKey(),entry.getValue(),Block.NOTIFY_ALL);
+    return false;
    }
-   if(world.getBlockEntity(pos) instanceof Assembly a){a.pieces.add(piece);a.sync();}
-  }return true;
+  }
+  for(var entry:prepared.entrySet())if(entry.getValue().getBlock() instanceof CatalogBlock&&world.getBlockEntity(entry.getKey()) instanceof Assembly assembly)assembly.pieces.add(standalone(entry.getValue()));
+  for(var entry:next.entrySet())if(world.getBlockEntity(entry.getKey()) instanceof Assembly assembly){assembly.pieces.add(entry.getValue());assembly.sync();}
+  return !next.isEmpty();
  }
  public record Move(Plan source,Plan destination,UUID id,BlockPos standaloneSource){}
  public static Move movePlan(World world,BlockHitResult hit,boolean inward){
@@ -173,6 +184,7 @@ public final class BuildEngine {
   }
   if(!world.isClient){
    Plan plan=plan(world,hit,oriented(cb,player,RotationControl.turns(player)),!player.isSneaking());
+   if(plan==null){player.sendMessage(net.minecraft.text.Text.translatable("message.bego.axle_no_pair"),true);return ActionResult.SUCCESS;}
    if(place(world,player,plan)){if(!player.isCreative())player.getStackInHand(hand).decrement(1);}
    else player.sendMessage(net.minecraft.text.Text.translatable(blockedByTile(world,plan)?"message.bego.tile_blocked":"message.bego.blocked"),true);
   }return ActionResult.SUCCESS;

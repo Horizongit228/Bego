@@ -12,7 +12,7 @@ public class Bego implements ModInitializer {
  public void onInitialize() {
   ASSEMBLY=Registry.register(Registries.BLOCK,Identifier.of("bego","assembly"),new AssemblyBlock(AbstractBlock.Settings.create().strength(.5f).nonOpaque().dynamicBounds()));
   ASSEMBLY_TYPE=Registry.register(Registries.BLOCK_ENTITY_TYPE,Identifier.of("bego","assembly"),net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder.create(Assembly::new,ASSEMBLY).build());
-  RotationControl.init();
+  RotationControl.init();PixelKeys.init();
   net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(BuildEngine::use);
   net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register(PartRemoval::attack);
   Parts.register();
@@ -23,7 +23,7 @@ public class Bego implements ModInitializer {
   Item item = Registry.register(Registries.ITEM,id,new BlockItem(brick,new Item.Settings()));
   BegoGroups.add("brick", item);
   Item precision=Registry.register(Registries.ITEM,Identifier.of("bego","precision_tool"),new PrecisionTool(new Item.Settings().maxCount(1)));
-  BegoGroups.add("tools",precision);
+  // Retain the old item ID for saves; key bindings replace the creative-tab tool.
   net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(PrecisionTool::use);
   BegoGroups.register();
  }
