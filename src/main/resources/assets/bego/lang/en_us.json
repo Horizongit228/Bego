@@ -5,5 +5,7 @@
   "itemGroup.bego.tile": "Bego: Tiles",
   "itemGroup.bego.step": "Bego: Steps",
   "itemGroup.bego.slope": "Bego: Slopes",
-  "message.bego.blocked": "Bego: not enough space"
+  "message.bego.blocked": "Bego: not enough space",
+  "key.bego.rotate": "Rotate part",
+  "category.bego": "Bego"
 }

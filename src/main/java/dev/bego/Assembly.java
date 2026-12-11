@@ -7,16 +7,19 @@ import net.minecraft.registry.*;
 import net.minecraft.network.packet.s2c.play.BlockEntityUpdateS2CPacket;
 import net.minecraft.util.math.BlockPos;
 public class Assembly extends BlockEntity {
- public record Piece(BlockState state,int x,int y,int z,int w,int h,int d){}
+ public record Piece(UUID id,BlockState state,int x,int y,int z,int w,int h,int d){
+  public Piece(BlockState state,int x,int y,int z,int w,int h,int d){this(UUID.randomUUID(),state,x,y,z,w,h,d);}
+  public boolean owner(){return x>=0&&x<16&&y>=0&&y<16&&z>=0&&z<16;}
+ }
  public final List<Piece> pieces=new ArrayList<>();
  public Assembly(BlockPos pos,BlockState state){super(Bego.ASSEMBLY_TYPE,pos,state);}
  @Override protected void writeNbt(NbtCompound n,RegistryWrapper.WrapperLookup lookup){
   super.writeNbt(n,lookup); NbtList list=new NbtList();
-  for(Piece p:pieces){NbtCompound a=new NbtCompound();a.put("state",NbtHelper.fromBlockState(p.state()));a.putIntArray("box",new int[]{p.x(),p.y(),p.z(),p.w(),p.h(),p.d()});list.add(a);}n.put("pieces",list);
+  for(Piece p:pieces){NbtCompound a=new NbtCompound();a.putUuid("id",p.id());a.put("state",NbtHelper.fromBlockState(p.state()));a.putIntArray("box",new int[]{p.x(),p.y(),p.z(),p.w(),p.h(),p.d()});list.add(a);}n.put("pieces",list);
  }
  @Override protected void readNbt(NbtCompound n,RegistryWrapper.WrapperLookup lookup){
   super.readNbt(n,lookup);pieces.clear();NbtList list=n.getList("pieces",10);
-  for(int i=0;i<list.size();i++){NbtCompound a=list.getCompound(i);int[] b=a.getIntArray("box");if(b.length==6)pieces.add(new Piece(NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(),a.getCompound("state")),b[0],b[1],b[2],b[3],b[4],b[5]));}
+  for(int i=0;i<list.size();i++){NbtCompound a=list.getCompound(i);int[] b=a.getIntArray("box");if(b.length==6)pieces.add(new Piece(a.containsUuid("id")?a.getUuid("id"):UUID.randomUUID(),NbtHelper.toBlockState(Registries.BLOCK.getReadOnlyWrapper(),a.getCompound("state")),b[0],b[1],b[2],b[3],b[4],b[5]));}
  }
  @Override public NbtCompound toInitialChunkDataNbt(RegistryWrapper.WrapperLookup lookup){return createNbt(lookup);}
  @Override public BlockEntityUpdateS2CPacket toUpdatePacket(){return BlockEntityUpdateS2CPacket.create(this);}

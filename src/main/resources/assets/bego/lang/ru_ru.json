@@ -5,5 +5,7 @@
   "itemGroup.bego.tile": "Bego: Плитки",
   "itemGroup.bego.step": "Bego: Ступени",
   "itemGroup.bego.slope": "Bego: Скосы",
-  "message.bego.blocked": "Bego: здесь недостаточно места"
+  "message.bego.blocked": "Bego: здесь недостаточно места",
+  "key.bego.rotate": "Повернуть деталь",
+  "category.bego": "Bego"
 }

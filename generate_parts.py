@@ -47,7 +47,8 @@ for color in colors:
      if top>1:els.append(box([x,1,z+2*j],[x+2*w,top,z+2*j+2]))
    if t in ['brick','plate']:
     for i in range(w):
-     for j in range(d):a,b=x+2*i,z+2*j
+     for j in range(d):
+      a,b=x+2*i,z+2*j
       els.append(box([a+.3,h,b+.5],[a+1.7,h+.8,b+1.5],True))
       els.append(box([a+.5,h,b+.3],[a+1.5,h+.8,b+.5],False))
       els.append(box([a+.5,h,b+1.5],[a+1.5,h+.8,b+1.7],False))
