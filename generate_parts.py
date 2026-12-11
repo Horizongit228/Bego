@@ -1,4 +1,4 @@
-import json, pathlib, struct, zlib
+import json, pathlib, struct, zlib, math
 root=pathlib.Path('src/main/resources')
 colors=["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"]
 sizes=[[1,1],[1,2],[1,3],[1,4],[1,6],[1,8],[2,2],[2,3],[2,4],[2,6],[2,8],[3,3],[4,4],[4,6],[4,8],[6,6],[6,8],[8,8]]
@@ -34,6 +34,15 @@ def box(a,b,stud=False):
  f=dict(faces)
  if stud:f['up']={'texture':'#logo','uv':[0,0,16,16]}
  return {'from':a,'to':b,'faces':f}
+def gui_transform(w,d,top):
+ # Project the model bounds at the actual inventory viewing angle.
+ # Keep a generous margin within the 16-pixel slot.
+ span=(2*w+2*d)/math.sqrt(2)
+ projected_height=math.cos(math.pi/6)*top+math.sin(math.pi/6)*span
+ scale=min(3.2,12.0/max(span,projected_height))
+ center=8-top/2
+ return {'rotation':[30,225,0],'translation':[0,round(center*math.cos(math.pi/6)*scale,4),round(center*math.sin(math.pi/6)*scale,4)],'scale':[round(scale,4)]*3}
+ru_colors=['белый','оранжевый','пурпурный','голубой','жёлтый','лаймовый','розовый','серый','светло-серый','бирюзовый','фиолетовый','синий','коричневый','зелёный','красный','чёрный']
 langs={l:json.loads((root/f'assets/bego/lang/{l}.json').read_text(encoding='utf-8')) for l in ['en_us','ru_ru']}
 for color in colors:
  for w,d in sizes:
@@ -59,11 +68,11 @@ for color in colors:
    geom=f'{t}_{w}x{d}'
    if color==colors[0]:put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els})
    put(f'assets/bego/models/block/{name}.json',{'parent':f'bego:block/geometry/{geom}','textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo'}})
-   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':{'rotation':[30,225,0],'translation':[0,(8-h/2)*min(3.2,12/max(2*w,2*d,4)),0],'scale':[min(3.2,12/max(2*w,2*d,4))]*3},'ground':{'translation':[0,3,0],'scale':[0.7]*3},'fixed':{'rotation':[0,180,0],'translation':[0,4,0],'scale':[1.2]*3}}})
+   put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':gui_transform(w,d,max(e['to'][1] for e in els)),'ground':{'translation':[0,3,0],'scale':[0.7]*3},'fixed':{'rotation':[0,180,0],'translation':[0,4,0],'scale':[1.2]*3}}})
    put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={direction}':{'model':f'bego:block/{name}','y':angle} for direction,angle in [('north',0),('east',90),('south',180),('west',270)]}})
    put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
    langs['en_us'][f'block.bego.{name}']=f'Bego {color.replace("_"," ")} {t} {w}x{d}'
-   langs['ru_ru'][f'block.bego.{name}']=f'Bego '+{'brick':'кирпич','plate':'пластина','tile':'плитка','step':'ступень','slope':'скос'}[t]+f' {w}x{d} ({color})'
+   langs['ru_ru'][f'block.bego.{name}']=f'Bego '+{'brick':'кирпич','plate':'пластина','tile':'плитка','step':'ступень','slope':'скос'}[t]+f' {w}×{d} ({ru_colors[colors.index(color)]})'
 for l,data in langs.items():put(f'assets/bego/lang/{l}.json',data)
 for p in (root/'assets/bego/models/block').glob('slot*.json'):
  m=json.loads(p.read_text());m['textures'].update({'logo':'bego:block/red_logo','all':'bego:block/red_plastic','particle':'bego:block/red_plastic'})
@@ -74,4 +83,4 @@ m=json.loads(p.read_text());m['textures'].update({'logo':'bego:block/red_logo','
 for e in m['elements'][1:]:e['faces']['up']={'texture':'#logo','uv':[0,0,16,16]}
 put(str(p.relative_to(root)),m)
 
-put('assets/bego/models/item/brick.json',{'parent':'bego:block/brick','display':{'gui':{'rotation':[30,225,0],'translation':[0,9,0],'scale':[1.5,1.5,1.5]}}})
+put('assets/bego/models/item/brick.json',{'parent':'bego:block/brick','display':{'gui':gui_transform(4,2,4)}})

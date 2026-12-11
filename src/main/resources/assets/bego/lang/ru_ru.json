@@ -7,5 +7,6 @@
   "itemGroup.bego.slope": "Bego: Скосы",
   "message.bego.blocked": "Bego: здесь недостаточно места",
   "key.bego.rotate": "Повернуть деталь",
-  "category.bego": "Bego"
+  "category.bego": "Bego",
+  "message.bego.snap": "Привязка: удерживайте Shift для точного размещения"
 }

@@ -7,5 +7,6 @@
   "itemGroup.bego.slope": "Bego: Slopes",
   "message.bego.blocked": "Bego: not enough space",
   "key.bego.rotate": "Rotate part",
-  "category.bego": "Bego"
+  "category.bego": "Bego",
+  "message.bego.snap": "Snap: hold Shift for precision placement"
 }

@@ -15,13 +15,41 @@ public final class BuildEngine {
   public Assembly.Piece local(BlockPos p,UUID id){return new Assembly.Piece(id,state,x-p.getX()*16,y-p.getY()*16,z-p.getZ()*16,w,h,d);}
  }
  public static BlockState oriented(CatalogBlock cb,PlayerEntity player,int turns){return cb.getDefaultState().with(CatalogBlock.FACING,BlockRotation.values()[Math.floorMod(turns,4)].rotate(player.getHorizontalFacing()));}
- public static Plan plan(World world,BlockHitResult hit,BlockState part){
+ public static Plan plan(World world,BlockHitResult hit,BlockState part,boolean snap){
   int[] dims=((CatalogBlock)part.getBlock()).dimensions(part);int w=dims[0],h=dims[1],d=dims[2];Vec3d v=hit.getPos();Direction side=hit.getSide();
   int x=(int)Math.round(v.x*8-w/4.0)*2,y=(int)Math.round(v.y*16),z=(int)Math.round(v.z*8-d/4.0)*2;
   switch(side){case EAST->x=(int)Math.round(v.x*16);case WEST->x=(int)Math.round(v.x*16)-w;case UP->y=(int)Math.round(v.y*16);case DOWN->y=(int)Math.round(v.y*16)-h;case SOUTH->z=(int)Math.round(v.z*16);case NORTH->z=(int)Math.round(v.z*16)-d;}
-  // Existing standalone catalog studs are cosmetic connectors, not an extra layer.
-  if(side==Direction.UP&&world.getBlockState(hit.getBlockPos()).getBlock() instanceof CatalogBlock cb)y=hit.getBlockPos().getY()*16+cb.dimensions(world.getBlockState(hit.getBlockPos()))[1];
+  BlockPos pos=hit.getBlockPos();
+  Assembly.Piece target=target(world,hit);
+  if(target!=null){
+   int ax=pos.getX()*16+target.x(),ay=pos.getY()*16+target.y(),az=pos.getZ()*16+target.z();
+   // Top of the base body, rather than the top of the decorative connector.
+   if(side==Direction.UP&&target.state().getBlock() instanceof CatalogBlock){
+    double top=shape(target).getBoundingBoxes().stream().filter(b->v.x-pos.getX()>=b.minX-0.0001&&v.x-pos.getX()<=b.maxX+0.0001&&v.z-pos.getZ()>=b.minZ-0.0001&&v.z-pos.getZ()<=b.maxZ+0.0001).mapToDouble(b->b.maxY).max().orElse((target.y()+target.h())/16.0);
+    y=pos.getY()*16+(int)Math.ceil(top*16-0.00001);
+   }
+   if(snap){
+    // Align studs to the actual clicked part's grid, not the world origin.
+    if(side.getAxis()!=Direction.Axis.X)x=ax+2*(int)Math.round((v.x*16-w/2.0-ax)/2);
+    if(side.getAxis()!=Direction.Axis.Z)z=az+2*(int)Math.round((v.z*16-d/2.0-az)/2);
+    // Edge magnet: center or align matching edges when the cursor is close.
+    if(side.getAxis()!=Direction.Axis.X)x=magnet(x,ax,ax+target.w()-w,ax+2*Math.round((target.w()-w)/4f));
+    if(side.getAxis()!=Direction.Axis.Z)z=magnet(z,az,az+target.d()-d,az+2*Math.round((target.d()-d)/4f));
+    if(side.getAxis().isHorizontal())y=magnet(y,ay,ay+target.h()-h,ay);
+   }
+  }
   return new Plan(part,x,y,z,w,h,d);
+ }
+ private static int magnet(int value,int start,int end,int center){
+  int best=value,dist=2;for(int a:new int[]{start,end,center})if(Math.abs(a-value)<dist){best=a;dist=Math.abs(a-value);}return best;
+ }
+ private static Assembly.Piece target(World world,BlockHitResult hit){
+  BlockPos pos=hit.getBlockPos();BlockState state=world.getBlockState(pos);
+  if(state.getBlock() instanceof CatalogBlock)return standalone(state);
+  if(world.getBlockEntity(pos) instanceof Assembly a){
+   Vec3d v=hit.getPos().subtract(Vec3d.of(pos)).subtract(hit.getSide().getOffsetX()*.0001,hit.getSide().getOffsetY()*.0001,hit.getSide().getOffsetZ()*.0001);
+   for(var p:a.pieces)for(var box:a.clipped(p).getBoundingBoxes())if(box.contains(v))return p;
+  }return null;
  }
  public static VoxelShape shape(Assembly.Piece p){
   if(!(p.state().getBlock() instanceof CatalogBlock cb))return VoxelShapes.empty();
@@ -60,9 +88,9 @@ public final class BuildEngine {
   }
  }
  public static ActionResult use(PlayerEntity player,World world,Hand hand,BlockHitResult hit){
-  if(player.isSpectator()||!(player.getStackInHand(hand).getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock cb))return ActionResult.PASS;
+  if(player.isSpectator()||!player.getAbilities().allowModifyWorld||!(player.getStackInHand(hand).getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock cb))return ActionResult.PASS;
   if(!world.isClient){
-   Plan plan=plan(world,hit,oriented(cb,player,RotationControl.turns(player)));
+   Plan plan=plan(world,hit,oriented(cb,player,RotationControl.turns(player)),!player.isSneaking());
    if(place(world,player,plan)){if(!player.isCreative())player.getStackInHand(hand).decrement(1);}
    else player.sendMessage(net.minecraft.text.Text.translatable("message.bego.blocked"),true);
   }return ActionResult.SUCCESS;
