@@ -17,15 +17,19 @@ public class AssemblyBlock extends BlockWithEntity {
  @Override protected VoxelShape getOutlineShape(BlockState s,BlockView w,BlockPos pos,ShapeContext c){
   return w.getBlockEntity(pos) instanceof Assembly a?a.outline():VoxelShapes.empty();
  }
+ public static boolean removeAt(World w,BlockPos pos,PlayerEntity player,BlockHitResult hit){
+  if(!(w.getBlockEntity(pos) instanceof Assembly a))return false;
+  var piece=BuildEngine.target(w,hit);
+  if(piece==null||!BuildEngine.canRemove(w,player,pos,piece))return false;
+  BuildEngine.remove(w,pos,piece);
+  if(!player.isCreative())player.getInventory().offerOrDrop(new ItemStack(piece.state().getBlock()));
+  if(a.pieces.isEmpty())w.removeBlock(pos,false);
+  return true;
+ }
  @Override protected ActionResult onUse(BlockState s,World w,BlockPos pos,PlayerEntity player,BlockHitResult hit){
-  if(!player.getMainHandStack().isEmpty()||!(w.getBlockEntity(pos) instanceof Assembly a))return ActionResult.PASS;
-  if(!w.isClient){Vec3d v=hit.getPos().subtract(Vec3d.of(pos)).subtract(hit.getSide().getOffsetX()*.0001,hit.getSide().getOffsetY()*.0001,hit.getSide().getOffsetZ()*.0001);
-   for(var p:java.util.List.copyOf(a.pieces)){
-    if(a.clipped(p).getBoundingBoxes().stream().anyMatch(b->b.contains(v))){
-     BuildEngine.remove(w,pos,p);if(!player.isCreative())player.getInventory().offerOrDrop(new ItemStack(p.state().getBlock()));if(a.pieces.isEmpty())w.removeBlock(pos,false);else a.sync();break;
-    }
-   }
-  }return ActionResult.SUCCESS;
+  if(!player.getMainHandStack().isEmpty())return ActionResult.PASS;
+  if(!w.isClient&&player.getAbilities().allowModifyWorld&&!player.isSpectator())removeAt(w,pos,player,hit);
+  return ActionResult.SUCCESS;
  }
  @Override protected void onStateReplaced(BlockState s,World w,BlockPos pos,BlockState next,boolean moved){
   if(!s.isOf(next.getBlock())&&w.getBlockEntity(pos) instanceof Assembly a&&!w.isClient){

@@ -51,16 +51,26 @@ public class ConstructionBlock extends Block {
   }
   return ItemActionResult.SUCCESS;
  }
- @Override protected ActionResult onUse(BlockState state,World world,BlockPos pos,PlayerEntity player,BlockHitResult hit) {
-  if(!player.getMainHandStack().isEmpty()) return ActionResult.PASS;
-  int i=slot(hit.getPos().subtract(hit.getSide().getOffsetX()*0.001,0,hit.getSide().getOffsetZ()*0.001),pos);
-  if(!state.get(SLOTS[i])) return ActionResult.PASS;
-  if(!world.isClient) {
-   BlockState next=state.with(SLOTS[i],false);
-   boolean any=false; for(var p:SLOTS) any|=next.get(p);
-   if(any) world.setBlockState(pos,next,Block.NOTIFY_ALL); else world.removeBlock(pos,false);
-   if(!player.isCreative()) player.getInventory().offerOrDrop(new ItemStack(asItem()));
-  }
+ public static int selectedSlot(BlockHitResult hit,BlockPos pos){
+  return slot(hit.getPos().subtract(hit.getSide().getOffsetX()*.001,0,hit.getSide().getOffsetZ()*.001),pos);
+ }
+ public static VoxelShape selectedShape(BlockState state,BlockPos pos,BlockHitResult hit){
+  int i=selectedSlot(hit,pos);if(!state.get(SLOTS[i]))return VoxelShapes.empty();
+  int x=(i%2)*8,z=(i/2)*4;
+  return Block.createCuboidShape(x,0,z,x+8,4,z+4);
+ }
+ public boolean removeAt(BlockState state,World world,BlockPos pos,PlayerEntity player,BlockHitResult hit){
+  if(!world.canPlayerModifyAt(player,pos))return false;
+  int i=selectedSlot(hit,pos);if(!state.get(SLOTS[i]))return false;
+  BlockState next=state.with(SLOTS[i],false);
+  boolean any=false;for(var p:SLOTS)any|=next.get(p);
+  if(any)world.setBlockState(pos,next,Block.NOTIFY_ALL);else world.removeBlock(pos,false);
+  if(!player.isCreative())player.getInventory().offerOrDrop(new ItemStack(asItem()));
+  return true;
+ }
+ @Override protected ActionResult onUse(BlockState state,World world,BlockPos pos,PlayerEntity player,BlockHitResult hit){
+  if(!player.getMainHandStack().isEmpty())return ActionResult.PASS;
+  if(!world.isClient&&player.getAbilities().allowModifyWorld&&!player.isSpectator())removeAt(state,world,pos,player,hit);
   return ActionResult.SUCCESS;
  }
 }

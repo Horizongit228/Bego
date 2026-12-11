@@ -3,3 +3,6 @@ Normalized inventory icons with safe margins, representative red tab icons, loca
 
 ## 0.10.1
 Smooth tiles are finishing surfaces: catalog placement on their upper face or resting directly on their top is rejected by the shared preview/server validation, including Shift mode. The legacy brick is blocked when directly targeting a tile top. Side and bottom placement remain available. Existing worlds are unchanged.
+
+## 0.11.0 — Individual removal
+Left-click intercepts vanilla mining for assemblies and legacy multipart bricks. Server raycast selects one piece, verifies permissions and removes all its UUID fragments, returning one item in survival. Empty-hand right click remains available. Gold selection outline replaces whole-section outline. Ordinary blocks keep vanilla mining. Explosion/commands remain whole-cell operations. In-game verification pending.

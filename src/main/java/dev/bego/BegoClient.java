@@ -36,6 +36,27 @@ public class BegoClient implements ClientModInitializer {
   });
   KeyBinding rotate=KeyBindingHelper.registerKeyBinding(new KeyBinding("key.bego.rotate",InputUtil.Type.KEYSYM,GLFW.GLFW_KEY_R,"category.bego"));
   ClientTickEvents.END_CLIENT_TICK.register(client->{if(client.player==null){turns=0;cachedWorld=null;cachedPlan=null;previewBoxes=java.util.List.of();return;}while(rotate.wasPressed())if(client.player.getMainHandStack().getItem() instanceof BlockItem bi&&bi.getBlock() instanceof CatalogBlock&&ClientPlayNetworking.canSend(RotationControl.Rotate.ID)){turns=(turns+1)%4;ClientPlayNetworking.send(new RotationControl.Rotate());}});
+  WorldRenderEvents.BEFORE_BLOCK_OUTLINE.register((ctx,hit)->{
+   if(hit instanceof BlockHitResult b&&b.getType()==HitResult.Type.BLOCK){
+    var state=ctx.world().getBlockState(b.getBlockPos());
+    if(state.getBlock() instanceof AssemblyBlock||state.getBlock() instanceof ConstructionBlock)return false;
+   }
+   return true;
+  });
+  WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
+   MinecraftClient c=MinecraftClient.getInstance();
+   if(c.world==null||c.player==null||!(c.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK||ctx.consumers()==null||ctx.matrixStack()==null)return;
+   BlockPos pos=hit.getBlockPos();var state=c.world.getBlockState(pos);
+   net.minecraft.util.shape.VoxelShape shape;
+   if(state.getBlock() instanceof AssemblyBlock){
+    var p=BuildEngine.target(c.world,hit);if(p==null)return;shape=BuildEngine.shape(p);
+   }else if(state.getBlock() instanceof ConstructionBlock)shape=ConstructionBlock.selectedShape(state,pos,hit);
+   else return;
+   Vec3d cam=ctx.camera().getPos();var m=ctx.matrixStack();m.push();m.translate(pos.getX()-cam.x,pos.getY()-cam.y,pos.getZ()-cam.z);
+   var lines=ctx.consumers().getBuffer(RenderLayer.getLines());
+   shape.forEachBox((a,b,d,e,f,g)->WorldRenderer.drawBox(m,lines,a,b,d,e,f,g,1f,.75f,.15f,.95f));
+   m.pop();
+  });
   WorldRenderEvents.AFTER_ENTITIES.register(ctx->{
    MinecraftClient c=MinecraftClient.getInstance();if(c.player==null||c.world==null||!(c.crosshairTarget instanceof BlockHitResult hit)||hit.getType()!=HitResult.Type.BLOCK||!(c.player.getMainHandStack().getItem() instanceof BlockItem bi)||!(bi.getBlock() instanceof CatalogBlock cb)||ctx.consumers()==null||ctx.matrixStack()==null)return;
    var plan=BuildEngine.plan(c.world,hit,BuildEngine.oriented(cb,c.player,turns),!c.player.isSneaking());if(cachedWorld!=c.world||!plan.equals(cachedPlan)){

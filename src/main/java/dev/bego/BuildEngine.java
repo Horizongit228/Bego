@@ -44,7 +44,7 @@ public final class BuildEngine {
  private static int magnet(int value,int start,int end,int center){
   int best=value,dist=2;for(int a:new int[]{start,end,center})if(Math.abs(a-value)<dist){best=a;dist=Math.abs(a-value);}return best;
  }
- private static Assembly.Piece target(World world,BlockHitResult hit){
+ public static Assembly.Piece target(World world,BlockHitResult hit){
   BlockPos pos=hit.getBlockPos();BlockState state=world.getBlockState(pos);
   if(state.getBlock() instanceof CatalogBlock)return standalone(state);
   if(world.getBlockEntity(pos) instanceof Assembly a){
@@ -100,6 +100,13 @@ public final class BuildEngine {
    }
    if(world.getBlockEntity(pos) instanceof Assembly a){a.pieces.add(piece);a.sync();}
   }return true;
+ }
+ public static boolean canRemove(World world,PlayerEntity player,BlockPos origin,Assembly.Piece piece){
+  Plan plan=new Plan(piece.state(),origin.getX()*16+piece.x(),origin.getY()*16+piece.y(),origin.getZ()*16+piece.z(),piece.w(),piece.h(),piece.d());
+  for(BlockPos pos:plan.cells()){
+   if(!world.isChunkLoaded(pos)||!world.getWorldBorder().contains(pos)||!world.canPlayerModifyAt(player,pos))return false;
+  }
+  return true;
  }
  public static void remove(World world,BlockPos origin,Assembly.Piece piece){
   Plan plan=new Plan(piece.state(),origin.getX()*16+piece.x(),origin.getY()*16+piece.y(),origin.getZ()*16+piece.z(),piece.w(),piece.h(),piece.d());
