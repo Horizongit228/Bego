@@ -9,7 +9,15 @@ import net.minecraft.util.math.BlockPos;
 public class Assembly extends BlockEntity {
  public record Piece(UUID id,BlockState state,int x,int y,int z,int w,int h,int d){
   public Piece(BlockState state,int x,int y,int z,int w,int h,int d){this(UUID.randomUUID(),state,x,y,z,w,h,d);}
-  public boolean owner(){return x>=0&&x<16&&y>=0&&y<16&&z>=0&&z<16;}
+  public boolean owner(){
+   // Normally the anchor cell owns the model. Hollow parts may not intersect that cell.
+   int ax=Math.floorDiv(x,16),ay=Math.floorDiv(y,16),az=Math.floorDiv(z,16);
+   Piece anchor=new Piece(id,state,x-ax*16,y-ay*16,z-az*16,w,h,d);
+   if(!BuildEngine.clipped(anchor).isEmpty())return ax==0&&ay==0&&az==0;
+   for(int a=ax;a<=Math.floorDiv(x+w-1,16);a++)for(int b=ay;b<=Math.floorDiv(y+h-1,16);b++)for(int c=az;c<=Math.floorDiv(z+d-1,16);c++)
+    if(!BuildEngine.clipped(new Piece(id,state,x-a*16,y-b*16,z-c*16,w,h,d)).isEmpty())return a==0&&b==0&&c==0;
+   return false;
+  }
  }
  public final List<Piece> pieces=new ArrayList<>();
  private net.minecraft.util.shape.VoxelShape outline;

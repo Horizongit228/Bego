@@ -20,8 +20,9 @@ public final class VehicleParts {
   Item i=Registry.register(Registries.ITEM,id,new BlockItem(b,new Item.Settings()));BegoGroups.add("mechanics",i);
  }
  static boolean wheel(BlockState state){String k=kind(state);return k.equals("wheel")||k.startsWith("wheel_");}
+ static boolean seat(BlockState state){return kind(state).equals("seat")||ContentPack.SEATS.contains(kind(state));}
  static boolean engine(BlockState state){String k=kind(state);return k.equals("engine")||k.startsWith("engine_");}
- static double power(BlockState state){return switch(kind(state)){case "engine"->1.0;case "engine_sport"->2.4;case "engine_diesel"->1.9;case "engine_electric"->1.5;default->0;};}
- static double torque(BlockState state){return switch(kind(state)){case "engine"->1.0;case "engine_sport"->1.5;case "engine_diesel"->3.0;case "engine_electric"->2.5;default->0;};}
+ static double power(BlockState state){return switch(kind(state)){case "engine"->1.0;case "engine_sport"->2.4;case "engine_diesel"->1.9;case "engine_electric"->1.5;case "engine_v8"->3.0;case "engine_v12"->4.0;case "engine_hybrid"->2.8;default->0;};}
+ static double torque(BlockState state){return switch(kind(state)){case "engine"->1.0;case "engine_sport"->1.5;case "engine_diesel"->3.0;case "engine_electric"->2.5;case "engine_v8"->3.2;case "engine_v12"->4.2;case "engine_hybrid"->3.8;default->0;};}
  static String kind(BlockState state){return Registries.BLOCK.getId(state.getBlock()).getPath();}
 }

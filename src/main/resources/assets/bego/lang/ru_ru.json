@@ -57,5 +57,14 @@
   "workshop.bego.parked": "Машина разобрана в редактируемую конструкцию",
   "workshop.bego.park_failed": "Остановите машину, выйдите и освободите место. Только владелец в креативе",
   "workshop.bego.blueprint_static": "Чертёж построен из отдельных деталей. Можно редактировать",
-  "workshop.bego.speed": "Скорость: %s км/ч | Пробел — тормоз | Shift — выход"
+  "workshop.bego.speed": "Скорость: %s км/ч | Пробел — тормоз | Shift — выход",
+  "itemGroup.bego.technic": "Техника",
+  "itemGroup.bego.structure": "Каркасы",
+  "itemGroup.bego.bodywork": "Кузов",
+  "itemGroup.bego.rounds": "Круглые детали",
+  "itemGroup.bego.architecture": "Архитектура",
+  "itemGroup.bego.glazing": "Остекление",
+  "itemGroup.bego.vehicle_decor": "Оснащение транспорта",
+  "itemGroup.bego.decor": "Декор",
+  "itemGroup.bego.figures": "Фигурки"
 }

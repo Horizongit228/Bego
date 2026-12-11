@@ -49,7 +49,7 @@ public final class VehicleWorkshop{
   }
   List<Ref> refs=List.copyOf(found.values());List<BuildEngine.Plan> plans=refs.stream().map(Ref::plan).toList();
   int wheels=0,engines=0,seats=0,axles=0;
-  for(var q:plans){if(VehicleParts.wheel(q.state()))wheels++;if(VehicleParts.engine(q.state()))engines++;if(VehicleParts.kind(q.state()).equals("seat"))seats++;if(VehicleParts.kind(q.state()).equals("axle"))axles++;}
+  for(var q:plans){if(VehicleParts.wheel(q.state()))wheels++;if(VehicleParts.engine(q.state()))engines++;if(VehicleParts.seat(q.state()))seats++;if(VehicleParts.kind(q.state()).equals("axle"))axles++;}
   return new Selection(refs,new Scan(plans,wheels,engines,seats,axles,error));
  }
  public static Scan scan(World world,BlockHitResult hit){return selection(world,hit).scan();}

@@ -57,5 +57,14 @@
   "workshop.bego.parked": "Vehicle restored to editable parts",
   "workshop.bego.park_failed": "Stop, dismount and clear space. Creative owner only",
   "workshop.bego.blueprint_static": "Blueprint built as individual editable parts",
-  "workshop.bego.speed": "Speed: %s km/h | Space: brake | Shift: dismount"
+  "workshop.bego.speed": "Speed: %s km/h | Space: brake | Shift: dismount",
+  "itemGroup.bego.technic": "Technic",
+  "itemGroup.bego.structure": "Structural parts",
+  "itemGroup.bego.bodywork": "Bodywork",
+  "itemGroup.bego.rounds": "Round parts",
+  "itemGroup.bego.architecture": "Architecture",
+  "itemGroup.bego.glazing": "Glazing",
+  "itemGroup.bego.vehicle_decor": "Vehicle accessories",
+  "itemGroup.bego.decor": "Decor",
+  "itemGroup.bego.figures": "Figures"
 }

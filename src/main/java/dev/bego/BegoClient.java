@@ -25,6 +25,7 @@ public class BegoClient implements ClientModInitializer {
  private boolean cachedValid;
  private java.util.List<net.minecraft.util.math.Box> previewBoxes=java.util.List.of();
  public void onInitializeClient(){
+  for(var block:ContentPack.TRANSPARENT)net.fabricmc.fabric.api.blockrenderlayer.v1.BlockRenderLayerMap.INSTANCE.putBlock(block,RenderLayer.getTranslucent());
   net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(Bego.VEHICLE,VehicleRenderer::new);
   ClientTickEvents.END_CLIENT_TICK.register(c->{
    if(c.player!=null&&c.player.getVehicle() instanceof VehicleEntity&&ClientPlayNetworking.canSend(VehicleNetwork.Input.ID)){
@@ -79,7 +80,7 @@ public class BegoClient implements ClientModInitializer {
    var lines=ctx.consumers().getBuffer(RenderLayer.getLines());
    WorldRenderer.drawBox(m,lines,x,y,z,X,Y,Z,ready?.2f:1f,ready?1f:.45f,.2f,.95f);
    // Distinct mechanical part outlines aid diagnosis without outlining thousands of bricks.
-   for(var plan:plans)if(VehicleParts.wheel(plan.state())||VehicleParts.engine(plan.state())||VehicleParts.kind(plan.state()).equals("seat")||VehicleParts.kind(plan.state()).equals("axle")){
+   for(var plan:plans)if(VehicleParts.wheel(plan.state())||VehicleParts.engine(plan.state())||VehicleParts.seat(plan.state())||VehicleParts.kind(plan.state()).equals("axle")){
     WorldRenderer.drawBox(m,lines,plan.x()/16.0,plan.y()/16.0,plan.z()/16.0,(plan.x()+plan.w())/16.0,(plan.y()+plan.h())/16.0,(plan.z()+plan.d())/16.0,.2f,.75f,1f,.8f);
    }
    m.pop();

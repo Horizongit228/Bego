@@ -32,6 +32,8 @@ public class VehicleRenderer extends EntityRenderer<VehicleEntity>{
     m.translate(.5,p.height()/2,.5);
     m.multiply((p.axisX()?RotationAxis.POSITIVE_Z:RotationAxis.POSITIVE_X).rotationDegrees((e.frontQuarter()>=2?-1:1)*e.travel(tickDelta)*230f));
     m.translate(-.5,-p.height()/2,-.5);
+   }else if(VehicleParts.kind(p.state()).startsWith("gear_")||VehicleParts.kind(p.state()).startsWith("fan_")||VehicleParts.kind(p.state()).startsWith("propeller_")){
+    m.translate(.5,p.height()/2,.5);m.multiply(RotationAxis.POSITIVE_Y.rotationDegrees(e.travel(tickDelta)*360f));m.translate(-.5,-p.height()/2,-.5);
    }else if(p.engine()){
     m.translate(0,Math.sin((e.age+tickDelta)*1.5)*.0035*e.rpm(tickDelta),0);
    }

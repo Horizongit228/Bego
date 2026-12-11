@@ -1,7 +1,7 @@
 import json, pathlib, struct, zlib, math
 root=pathlib.Path('src/main/resources')
 colors=["white","orange","magenta","light_blue","yellow","lime","pink","gray","light_gray","cyan","purple","blue","brown","green","red","black"]
-sizes=[[1,1],[1,2],[1,3],[1,4],[1,6],[1,8],[2,2],[2,3],[2,4],[2,6],[2,8],[3,3],[4,4],[4,6],[4,8],[6,6],[6,8],[8,8]]
+sizes=[[1,5],[1,7],[2,5],[2,7],[3,4],[3,5],[3,6],[3,8],[4,5],[4,7],[5,5],[5,6],[5,8],[6,7],[7,7],[7,8],[1,1],[1,2],[1,3],[1,4],[1,6],[1,8],[2,2],[2,3],[2,4],[2,6],[2,8],[3,3],[4,4],[4,6],[4,8],[6,6],[6,8],[8,8]]
 types=["brick","plate","tile","step","slope"]
 def put(path,obj):
  p=root/path;p.parent.mkdir(parents=True,exist_ok=True);p.write_text(json.dumps(obj,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
@@ -122,3 +122,45 @@ for name in ['compact','pickup','buggy']:
  put(f'assets/bego/models/item/blueprint_{name}.json',{'parent':'minecraft:item/generated','textures':{'layer0':'minecraft:item/paper'}})
 
 put('assets/bego/models/item/precision_tool.json',{'parent':'minecraft:item/handheld','textures':{'layer0':'minecraft:item/compass'}})
+
+# Shared content manifest: same cuboids drive Java selection/collision and model generation.
+pack=json.loads((root/'bego_content.json').read_text(encoding='utf-8'))
+def glass_texture(color,hexcode):
+ rgb=tuple(bytes.fromhex(hexcode))
+ rows=[]
+ for y in range(32):
+  row=bytearray([0])
+  for x in range(32):
+   edge=x in (0,31) or y in (0,31)
+   shine=(x+y in (12,13,18)) and 2<x<29 and 2<y<29
+   row.extend([min(255,int(c*(1.15 if shine else 1))) for c in rgb]+[210 if edge else 130 if shine else 75])
+  rows.append(row)
+ def chunk(t,d):return struct.pack('>I',len(d))+t+d+struct.pack('>I',zlib.crc32(t+d)&0xffffffff)
+ p=root/f'assets/bego/textures/block/{color}_glass.png';p.parent.mkdir(parents=True,exist_ok=True);p.write_bytes(b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>IIBBBBB',32,32,8,6,0,0,0))+chunk(b'IDAT',zlib.compress(b''.join(rows)))+chunk(b'IEND',b''))
+for c,hx in zip(colors,palette):glass_texture(c,hx)
+seen=set()
+for f in pack:
+ w,d,h=f['w'],f['d'],f['h']
+ els=[]
+ for e in f['boxes']:
+  a,b=e['box'][:3],e['box'][3:]
+  assert all(-.0001<=a[i]<b[i]<=16.0001 for i in range(3)),(f['id'],e)
+  element=box(a,b)
+  element['faces']={k:{'texture':'#'+e['mat']} for k in faces}
+  els.append(element)
+ geom='content_'+f['id']
+ put(f'assets/bego/models/block/geometry/{geom}.json',{'elements':els})
+ put(f'assets/bego/models/item/geometry/{geom}.json',{'parent':f'bego:block/geometry/{geom}','display':{'gui':gui_transform(w,d,max(e['box'][4] for e in f['boxes']))}})
+ for c in f['colors']:
+  name=f['id'] if f.get('uncolored') else f['id']+'_'+c
+  assert name not in seen,name
+  seen.add(name)
+  textures={'all':f'bego:block/{c}_plastic','particle':f'bego:block/{c}_plastic','metal':'bego:block/light_gray_plastic','dark':'bego:block/black_plastic','leaf':'bego:block/green_plastic','wood':'bego:block/brown_plastic','lens':f'bego:block/{c}_plastic' if f.get('lens') else 'bego:block/yellow_plastic','glass':f'bego:block/{c}_glass'}
+  put(f'assets/bego/models/block/{name}.json',{'parent':f'bego:block/geometry/{geom}','textures':textures})
+  put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:item/geometry/{geom}','textures':textures})
+  put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={di}':{'model':f'bego:block/{name}','y':a} for di,a in [('north',0),('east',90),('south',180),('west',270)]}})
+  put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
+  langs['en_us'][f'block.bego.{name}']='Bego '+f['en']+('' if f.get('uncolored') else ' ('+c.replace('_',' ')+')')
+  langs['ru_ru'][f'block.bego.{name}']='Bego '+f['ru']+('' if f.get('uncolored') else ' ('+ru_colors[colors.index(c)]+')')
+for l,data in langs.items():put(f'assets/bego/lang/{l}.json',data)
+print(f'Content pack: {len(seen)} variants, {len(pack)} shapes; base catalog: {sum(1 for w,d in sizes for t in types if not(t in ("step","slope") and d<2))*len(colors)}')

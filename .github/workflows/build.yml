@@ -17,6 +17,6 @@ jobs:
         run: ls -lh build/libs/*.jar && wc -c build/libs/*.jar
       - uses: actions/upload-artifact@v4
         with:
-          name: Bego-0.17.0
+          name: Bego-0.18.0
           path: |
-            build/libs/bego-0.17.0.jar
+            build/libs/bego-0.18.0.jar

@@ -22,11 +22,24 @@ public class CatalogBlock extends Block {
  private int index(BlockState s){return switch(s.get(FACING)){case EAST->1;case SOUTH->2;case WEST->3;default->0;};}
  public VoxelShape body(BlockState s){return bodies[index(s)];}
  public CatalogBlock(Settings settings,int w,int d,int h,String type){
+  this(settings,w,d,h,type,null,null);
+ }
+ public CatalogBlock(Settings settings,int w,int d,int h,String type,java.util.List<double[]> customBody,java.util.List<double[]> customOutline){
   super(settings);setDefaultState(getStateManager().getDefaultState().with(FACING,Direction.NORTH));
   smoothTile=type.equals("tile");
   width=2*w;depth=2*d;height=(type.equals("step")||type.equals("slope"))?3:h;
-  Geometry geometry=GEOMETRY.computeIfAbsent(new GeometryKey(w,d,h,type),k->buildGeometry(k.w(),k.d(),k.h(),k.type()));
+  Geometry geometry=GEOMETRY.computeIfAbsent(new GeometryKey(w,d,h,type),k->customBody==null?buildGeometry(k.w(),k.d(),k.h(),k.type()):customGeometry(customBody,customOutline));
   shapes=geometry.shapes();bodies=geometry.bodies();
+ }
+ private static VoxelShape unionBoxes(java.util.List<double[]> boxes){
+  VoxelShape out=VoxelShapes.empty();for(double[] b:boxes)out=VoxelShapes.union(out,Block.createCuboidShape(b[0],b[1],b[2],b[3],b[4],b[5]));return out.simplify();
+ }
+ private static VoxelShape rotateShape(VoxelShape old){
+  VoxelShape[] out={VoxelShapes.empty()};old.forEachBox((a,b,c,e,f,g)->out[0]=VoxelShapes.union(out[0],VoxelShapes.cuboid(1-g,b,a,1-c,f,e)));return out[0].simplify();
+ }
+ private static Geometry customGeometry(java.util.List<double[]> body,java.util.List<double[]> outline){
+  VoxelShape[] shapes=new VoxelShape[4],bodies=new VoxelShape[4];shapes[0]=unionBoxes(outline);bodies[0]=unionBoxes(body);
+  for(int i=1;i<4;i++){shapes[i]=rotateShape(shapes[i-1]);bodies[i]=rotateShape(bodies[i-1]);}return new Geometry(shapes,bodies);
  }
  private static Geometry buildGeometry(int w,int d,int h,String type){
   VoxelShape[] shapes=new VoxelShape[4],bodies=new VoxelShape[4];

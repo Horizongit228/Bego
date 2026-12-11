@@ -26,7 +26,7 @@ public final class VehicleDesign {
   for(var p:list){
    if(VehicleParts.wheel(p.state()))wheels++;
    if(VehicleParts.engine(p.state())){engines++;power+=VehicleParts.power(p.state());torque+=VehicleParts.torque(p.state());}
-   if(VehicleParts.kind(p.state()).equals("seat")&&seat==null)seat=p;
+   if(VehicleParts.seat(p.state())&&seat==null)seat=p;
    mass+=p.w()*p.h()*p.d()/128.0;
    minX=Math.min(minX,p.x());minY=Math.min(minY,p.y());minZ=Math.min(minZ,p.z());maxX=Math.max(maxX,p.x()+p.w());maxY=Math.max(maxY,p.y()+p.h());maxZ=Math.max(maxZ,p.z()+p.d());
   }
@@ -48,7 +48,7 @@ public final class VehicleDesign {
   NbtList parts=design.getList("parts",10);
   for(int i=0;i<parts.size();i++){
    var state=NbtHelper.toBlockState(net.minecraft.registry.Registries.BLOCK.getReadOnlyWrapper(),parts.getCompound(i).getCompound("state"));
-   if(VehicleParts.kind(state).equals("seat"))return frontQuarter(state);
+   if(VehicleParts.seat(state))return frontQuarter(state);
   }return 0;
  }
  public static boolean spawn(ServerWorld world,PlayerEntity player,BlockPos ground,NbtCompound data){

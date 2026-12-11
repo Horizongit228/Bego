@@ -18,7 +18,7 @@ public class Bego implements ModInitializer {
   net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register(PartRemoval::attack);
   Parts.register();
   VEHICLE=Registry.register(Registries.ENTITY_TYPE,Identifier.of("bego","vehicle"),net.minecraft.entity.EntityType.Builder.create(VehicleEntity::new,net.minecraft.entity.SpawnGroup.MISC).dimensions(1f,1f).maxTrackingRange(16).trackingTickInterval(1).build("bego:vehicle"));
-  VehicleNetwork.init();VehicleTool.init();VehicleParts.register();
+  VehicleNetwork.init();VehicleTool.init();VehicleParts.register();ContentPack.register();
   Identifier id = Identifier.of("bego","brick");
   Block brick = Registry.register(Registries.BLOCK,id,new ConstructionBlock(AbstractBlock.Settings.create().strength(0.5f).nonOpaque()));
   Item item = Registry.register(Registries.ITEM,id,new BlockItem(brick,new Item.Settings()));
