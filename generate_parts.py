@@ -86,24 +86,37 @@ put(str(p.relative_to(root)),m)
 put('assets/bego/models/item/brick.json',{'parent':'bego:block/brick','display':{'gui':gui_transform(4,2,4)}})
 
 # Mechanical parts, using original Bego plastic materials.
-for name,w,d,h in [('wheel',2,4,8),('engine',4,4,5),('seat',3,3,4),('axle',1,6,2),('chassis',4,8,2)]:
+for name,w,d,h in [('wheel',2,4,8),('wheel_small',1,2,4),('wheel_medium',2,3,6),('wheel_large',3,6,12),('wheel_monster',4,8,16),('engine',4,4,5),('engine_sport',4,4,6),('engine_diesel',4,6,6),('engine_electric',3,4,4),('seat',3,3,4),('axle',1,6,2),('chassis',4,8,2)]:
  x,z=8-w,8-d
  els=[box([x,0,z],[x+2*w,h,z+2*d])]
- if name=='wheel':
+ if name.startswith('wheel'):
   els=[]
-  for j in range(8):
-   inset=max(0,abs(j-3.5)-1.5)
-   els.append(box([x,j,z+inset],[x+2*w,j+1,z+2*d-inset]))
- if name=='engine':
+  radius=h/2
+  for j in range(h):
+   half=min(radius,math.sqrt(max(0,radius**2-(j+.5-radius)**2)))
+   els.append(box([x,j,8-half],[x+2*w,j+1,8+half]))
+  # Contrasting hub and asymmetric spoke stripe make rotation visible.
+  for side in [x,x+2*w-.15]:
+   for a,b in [(radius*.42,radius*.42),(radius*.10,radius*.78)]:
+    e=box([side,radius-b,8-a],[side+.15,radius+b,8+a])
+    e['faces']={k:{'texture':'#hub'} for k in faces}
+    # Move decorative face slightly outward to avoid tire-face z-fighting.
+    if side==x:e['from'][0]-=.015
+    else:e['to'][0]+=.015
+    els.append(e)
+ if name.startswith('engine'):
   els=[box([x,0,z],[x+2*w,h-1,z+2*d])]
-  for i in range(3):els.append(box([x+i*2+1,h-1,z+1],[x+i*2+2,h,z+2*d-1]))
+  for i in range(w-1):els.append(box([x+i*2+1,h-1,z+1],[x+i*2+2,h,z+2*d-1]))
  if name=='seat':
   els=[box([x,0,z],[x+2*w,2,z+2*d]),box([x,2,z],[x+2*w,h,z+2])]
  if name=='axle':
   els=[box([x,0,z],[x+2*w,h,z+2*d])]
- color={'wheel':'black','engine':'gray','seat':'blue','axle':'light_gray','chassis':'gray'}[name]
- put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo'},'elements':els})
+ color='black' if name.startswith('wheel') else {'engine':'gray','engine_sport':'red','engine_diesel':'brown','engine_electric':'cyan','seat':'blue','axle':'light_gray','chassis':'gray'}[name]
+ put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo','hub':'bego:block/light_gray_plastic'},'elements':els})
  put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':gui_transform(w,d,h)}})
  put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={di}':{'model':f'bego:block/{name}','y':a} for di,a in [('north',0),('east',90),('south',180),('west',270)]}})
  put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
 put('assets/bego/models/item/vehicle_tool.json',{'parent':'minecraft:item/handheld','textures':{'layer0':'minecraft:item/iron_hoe'}})
+
+for name in ['compact','pickup','buggy']:
+ put(f'assets/bego/models/item/blueprint_{name}.json',{'parent':'minecraft:item/generated','textures':{'layer0':'minecraft:item/paper'}})

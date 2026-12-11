@@ -27,5 +27,20 @@
   "vehicle.bego.missing": "Нужно 4 колеса, двигатель и сиденье",
   "vehicle.bego.cut": "Выделение разрезает деталь; выберите область побольше",
   "vehicle.bego.disconnected": "Все детали должны соприкасаться гранями",
-  "vehicle.bego.spawned": "Создан транспорт из %s деталей. ПКМ — сесть"
+  "vehicle.bego.spawned": "Создан транспорт из %s деталей. ПКМ — сесть",
+  "itemGroup.bego.blueprints": "Bego: Чертежи",
+  "item.bego.blueprint_compact": "Чертёж: компакт",
+  "item.bego.blueprint_pickup": "Чертёж: пикап",
+  "item.bego.blueprint_buggy": "Чертёж: багги",
+  "block.bego.engine_sport": "Спортивный двигатель",
+  "block.bego.engine_diesel": "Дизельный двигатель",
+  "block.bego.engine_electric": "Электродвигатель",
+  "block.bego.wheel_small": "Малое колесо (4/16)",
+  "block.bego.wheel_medium": "Среднее колесо (6/16)",
+  "block.bego.wheel_large": "Большое колесо (12/16)",
+  "block.bego.wheel_monster": "Колесо монстр (16/16)",
+  "vehicle.bego.need_wheels": "Не хватает колёс: %s",
+  "vehicle.bego.need_engine": "Не найден двигатель",
+  "vehicle.bego.need_seat": "Не найдено сиденье",
+  "vehicle.bego.invalid_blueprint": "Ошибка геометрии чертежа"
 }

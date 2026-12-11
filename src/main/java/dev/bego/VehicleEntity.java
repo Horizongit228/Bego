@@ -8,9 +8,18 @@ import net.minecraft.util.math.*;
 import net.minecraft.world.World;
 public class VehicleEntity extends Entity {
  private static final TrackedData<NbtCompound> DESIGN=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.NBT_COMPOUND);
+ private static final TrackedData<Float> TRAVEL=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
+ private static final TrackedData<Float> STEER=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
+ private static final TrackedData<Float> RPM=DataTracker.registerData(VehicleEntity.class,TrackedDataHandlerRegistry.FLOAT);
  private int input;private long inputTime=-100;
+ private float speed,steering;
+ private float oldTravel,visualTravel,oldSteer,visualSteer,oldRpm,visualRpm;
+ public float travel(float delta){return MathHelper.lerp(delta,oldTravel,visualTravel);}
+ public float steer(float delta){return MathHelper.lerp(delta,oldSteer,visualSteer);}
+ public float rpm(float delta){return MathHelper.lerp(delta,oldRpm,visualRpm);}
+
  public VehicleEntity(EntityType<? extends VehicleEntity> type,World world){super(type,world);}
- @Override protected void initDataTracker(DataTracker.Builder b){b.add(DESIGN,new NbtCompound());}
+ @Override protected void initDataTracker(DataTracker.Builder b){b.add(DESIGN,new NbtCompound());b.add(TRAVEL,0f);b.add(STEER,0f);b.add(RPM,0f);}
  public NbtCompound design(){return getDataTracker().get(DESIGN);}
  public void setDesign(NbtCompound n){getDataTracker().set(DESIGN,n);setBoundingBox(calculateBoundingBox());}
  @Override public void onTrackedDataSet(TrackedData<?> data){super.onTrackedDataSet(data);if(DESIGN.equals(data))setBoundingBox(calculateBoundingBox());}
@@ -31,20 +40,35 @@ public class VehicleEntity extends Entity {
   if(p.isSneaking()&&p.isCreative()&&!hasPassengers()&&design().containsUuid("owner")&&design().getUuid("owner").equals(p.getUuid())){discard();return ActionResult.SUCCESS;}
   if(!hasPassengers())p.startRiding(this);return ActionResult.SUCCESS;
  }
- public void input(PlayerEntity p,int bits){if(getFirstPassenger()==p){input=bits&15;inputTime=getWorld().getTime();}}
+ public void input(PlayerEntity p,int bits){if(getFirstPassenger()==p){input=bits&31;inputTime=getWorld().getTime();}}
  @Override public void tick(){
-  super.tick();if(getWorld().isClient)return;
+  super.tick();
+  if(getWorld().isClient){
+   oldTravel=visualTravel;visualTravel=getDataTracker().get(TRAVEL);
+   oldSteer=visualSteer;visualSteer+= (getDataTracker().get(STEER)-visualSteer)*.45f;
+   oldRpm=visualRpm;visualRpm+=(getDataTracker().get(RPM)-visualRpm)*.35f;return;
+  }
   boolean driven=getFirstPassenger() instanceof PlayerEntity&&getWorld().getTime()-inputTime<=8;
   int keys=driven?input:0;int turn=((keys&8)!=0?1:0)-((keys&4)!=0?1:0);
-  int drive=((keys&1)!=0?1:0)-((keys&2)!=0?1:0);
-  if(drive!=0)setYaw(getYaw()+turn*3.5f*(drive<0?-1:1));
-  double speed=Math.min(.35,.10+.08*Math.sqrt(Math.max(1,design().getInt("engines")))/(1+design().getInt("count")/350.0));
-  double yaw=Math.toRadians(getYaw());Vec3d vel=getVelocity();
-  double tx=-Math.sin(yaw)*drive*speed,tz=Math.cos(yaw)*drive*speed;
-  vel=new Vec3d(vel.x*.75+tx*.25,Math.max(-.8,vel.y-.08),vel.z*.75+tz*.25);
-  setVelocity(vel);move(MovementType.SELF,vel);
+  int drive=((keys&1)!=0?1:0)-((keys&2)!=0?1:0);boolean brake=(keys&16)!=0;
+  NbtCompound n=design();double power=n.contains("power")?n.getDouble("power"):Math.max(1,n.getInt("engines"));
+  double torque=n.contains("torque")?n.getDouble("torque"):power;
+  double mass=n.contains("mass")?n.getDouble("mass"):Math.max(1,n.getInt("count"));
+  float limit=(float)MathHelper.clamp(.12+.14*Math.sqrt(power)/(1+mass/120),.12,.65);
+  float accel=(float)MathHelper.clamp(.012*torque/(1+mass/45),.004,.055);
+  float desired=brake?0:drive*limit*(drive<0?.45f:1f);
+  float rate=brake?.07f:drive==0?.009f:Math.signum(desired)!=Math.signum(speed)&&speed!=0?.04f:accel;
+  speed+=MathHelper.clamp(desired-speed,-rate,rate);
+  steering+=((float)turn-steering)*.22f;
+  if(Math.abs(speed)>.004f)setYaw(getYaw()+steering*5.0f*MathHelper.clamp(Math.abs(speed)/.16f,.2f,1f)*Math.signum(speed));
+  double yaw=Math.toRadians(getYaw());Vec3d before=getPos(),vel=getVelocity();
+  setVelocity(-Math.sin(yaw)*speed,Math.max(-.8,vel.y-.08),Math.cos(yaw)*speed);move(MovementType.SELF,getVelocity());
   if(isOnGround())setVelocity(getVelocity().x,0,getVelocity().z);
-  if(horizontalCollision)setVelocity(0,getVelocity().y,0);
+  Vec3d moved=getPos().subtract(before);float traveled=(float)(-Math.sin(yaw)*moved.x+Math.cos(yaw)*moved.z);
+  if(horizontalCollision){speed=0;setVelocity(0,getVelocity().y,0);}
+  getDataTracker().set(TRAVEL,getDataTracker().get(TRAVEL)+traveled);
+  getDataTracker().set(STEER,steering*28f);
+  getDataTracker().set(RPM,driven?(float)MathHelper.clamp(.15+Math.abs(speed)/limit*.85,0,1):0f);
  }
  @Override protected void updatePassengerPosition(Entity passenger,Entity.PositionUpdater updater){
   if(!getPassengerList().contains(passenger))return;NbtCompound n=design();

@@ -47,34 +47,16 @@ public class VehicleTool extends Item {
   BuildEngine.Plan seat=null;
   for(var part:parts.values()){
    if(part.x()<x0*16||part.y()<y0*16||part.z()<z0*16||part.x()+part.w()>(x1+1)*16||part.y()+part.h()>(y1+1)*16||part.z()+part.d()>(z1+1)*16)return message(p,"cut");
-   switch(VehicleParts.kind(part.state())){case "wheel"->wheels++;case "engine"->engines++;case "seat"->{seats++;if(seat==null)seat=part;}}
+   if(VehicleParts.wheel(part.state()))wheels++;if(VehicleParts.engine(part.state()))engines++;if(VehicleParts.kind(part.state()).equals("seat")){seats++;if(seat==null)seat=part;}
    minX=Math.min(minX,part.x());minY=Math.min(minY,part.y());minZ=Math.min(minZ,part.z());maxX=Math.max(maxX,part.x()+part.w());maxY=Math.max(maxY,part.y()+part.h());maxZ=Math.max(maxZ,part.z()+part.d());
   }
-  if(wheels<4||engines<1||seats<1)return message(p,"missing");
-  // Check that all pieces form a single face-connected body (edge/corner alone does not count).
-  List<BuildEngine.Plan> list=new ArrayList<>(parts.values());boolean[] seen=new boolean[list.size()];ArrayDeque<Integer> queue=new ArrayDeque<>();seen[0]=true;queue.add(0);int reached=0;
-  while(!queue.isEmpty()){var a=list.get(queue.remove());reached++;for(int i=0;i<list.size();i++)if(!seen[i]&&touches(a,list.get(i))){seen[i]=true;queue.add(i);}}
-  if(reached!=list.size())return message(p,"disconnected");
-  NbtCompound data=new NbtCompound();NbtList entries=new NbtList();
-  double cx=(minX+maxX)/2.0,cz=(minZ+maxZ)/2.0;
-  for(var part:list){
-   NbtCompound entry=new NbtCompound();entry.put("state",NbtHelper.fromBlockState(part.state()));
-   entry.putDouble("x",(part.x()-cx-8+part.w()/2.0)/16);entry.putDouble("y",(part.y()-minY)/16.0);entry.putDouble("z",(part.z()-cz-8+part.d()/2.0)/16);
-   entries.add(entry);
-  }
-  data.put("parts",entries);data.putDouble("width",(maxX-minX)/16.0);data.putDouble("height",(maxY-minY)/16.0);data.putDouble("depth",(maxZ-minZ)/16.0);
-  data.putDouble("seatX",(seat.x()+seat.w()/2.0-cx)/16);data.putDouble("seatY",(seat.y()+seat.h()-minY)/16.0);data.putDouble("seatZ",(seat.z()+seat.d()/2.0-cz)/16);
-  data.putInt("engines",engines);data.putInt("count",list.size());data.putUuid("owner",user);
-  VehicleEntity vehicle=new VehicleEntity(Bego.VEHICLE,world);vehicle.setDesign(data);
-  BlockPos ground=pos.offset(ctx.getSide());vehicle.setPosition(ground.getX()+.5,ground.getY()+.01,ground.getZ()+.5);
-  vehicle.setBoundingBox(vehicle.calculateBoundingBox());
-  if(!world.getWorldBorder().contains(ground)||!world.canPlayerModifyAt(p,ground)||!world.isSpaceEmpty(vehicle,vehicle.getBoundingBox())||!world.spawnEntity(vehicle))return message(p,"blocked");
+  if(wheels<4)return message(p,"need_wheels",4-wheels);
+  if(engines<1)return message(p,"need_engine");
+  if(seats<1)return message(p,"need_seat");
+  List<BuildEngine.Plan> list=new ArrayList<>(parts.values());
+  if(!VehicleDesign.connected(list))return message(p,"disconnected");
+  NbtCompound data=VehicleDesign.encode(list,user);
+  if(!VehicleDesign.spawn(world,p,pos.offset(ctx.getSide()),data))return message(p,"blocked");
   selections.remove(user);return message(p,"spawned",list.size());
- }
- private static boolean touches(BuildEngine.Plan a,BuildEngine.Plan b){
-  int x=Math.min(a.x()+a.w(),b.x()+b.w())-Math.max(a.x(),b.x());
-  int y=Math.min(a.y()+a.h(),b.y()+b.h())-Math.max(a.y(),b.y());
-  int z=Math.min(a.z()+a.d(),b.z()+b.d())-Math.max(a.z(),b.z());
-  return (x==0&&y>0&&z>0)||(y==0&&x>0&&z>0)||(z==0&&x>0&&y>0);
  }
 }

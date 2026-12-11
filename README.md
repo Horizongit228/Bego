@@ -9,3 +9,6 @@ Left-click intercepts vanilla mining for assemblies and legacy multipart bricks.
 
 ## 0.12.0 — Vehicles experimental
 Creative-only assembler: select two opposite block corners, then click clear ground to spawn a driveable copy (original preserved). Shift-click resets. Requires 4 wheels, engine and seat; face-connected parts; up to 12×6×12 blocks and 2048 parts. Right-click vehicle to ride, WASD to drive, Shift to dismount, owner creative sneak-right-click empty vehicle to discard. Server-authoritative movement with gravity and conservative box collision; no real wheel physics or suspension yet. Vehicle parts use the existing construction engine. No survival conversion.
+
+## 0.13.0 — Vehicle upgrade
+Three creative blueprint items spawn Compact, Pickup, Buggy vehicles on clear ground. Adds sport, diesel, electric motors and 4, 6, 12, 16 micro-unit wheels alongside existing 8. WASD driving and Space brake, steering smoothing, mass/power/torque handling, travel-driven wheel rotation, steering angle, axle spin, engine vibration. Blueprint runtime validation checks connectivity and overlaps; custom design supports all engines and wheels. Still experimental, no independent suspension or gear simulation.

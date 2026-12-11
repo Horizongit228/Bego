@@ -24,7 +24,7 @@ public class BegoClient implements ClientModInitializer {
   net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(Bego.VEHICLE,VehicleRenderer::new);
   ClientTickEvents.END_CLIENT_TICK.register(c->{
    if(c.player!=null&&c.player.getVehicle() instanceof VehicleEntity&&ClientPlayNetworking.canSend(VehicleNetwork.Input.ID)){
-    int bits=0;if(c.options.forwardKey.isPressed())bits|=1;if(c.options.backKey.isPressed())bits|=2;if(c.options.leftKey.isPressed())bits|=4;if(c.options.rightKey.isPressed())bits|=8;
+    int bits=0;if(c.options.forwardKey.isPressed())bits|=1;if(c.options.backKey.isPressed())bits|=2;if(c.options.leftKey.isPressed())bits|=4;if(c.options.rightKey.isPressed())bits|=8;if(c.options.jumpKey.isPressed())bits|=16;
     ClientPlayNetworking.send(new VehicleNetwork.Input(bits));
    }
   });

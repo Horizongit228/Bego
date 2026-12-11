@@ -27,5 +27,20 @@
   "vehicle.bego.missing": "Requires four wheels, engine and seat",
   "vehicle.bego.cut": "Selection cuts a part; enlarge selection",
   "vehicle.bego.disconnected": "All parts must be face-connected",
-  "vehicle.bego.spawned": "Vehicle created from %s parts. Right-click to ride"
+  "vehicle.bego.spawned": "Vehicle created from %s parts. Right-click to ride",
+  "itemGroup.bego.blueprints": "Bego: Blueprints",
+  "item.bego.blueprint_compact": "Blueprint: Compact",
+  "item.bego.blueprint_pickup": "Blueprint: Pickup",
+  "item.bego.blueprint_buggy": "Blueprint: Buggy",
+  "block.bego.engine_sport": "Sport engine",
+  "block.bego.engine_diesel": "Diesel engine",
+  "block.bego.engine_electric": "Electric motor",
+  "block.bego.wheel_small": "Small wheel (4/16)",
+  "block.bego.wheel_medium": "Medium wheel (6/16)",
+  "block.bego.wheel_large": "Large wheel (12/16)",
+  "block.bego.wheel_monster": "Monster wheel (16/16)",
+  "vehicle.bego.need_wheels": "Missing wheels: %s",
+  "vehicle.bego.need_engine": "No engine found",
+  "vehicle.bego.need_seat": "No seat found",
+  "vehicle.bego.invalid_blueprint": "Invalid blueprint geometry"
 }

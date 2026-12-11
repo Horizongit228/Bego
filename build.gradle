@@ -1,5 +1,5 @@
 plugins { id 'fabric-loom' version '1.7.4' }
-version = '0.12.0'
+version = '0.13.0'
 group = 'dev.bego'
 repositories { mavenCentral() }
 dependencies {
