@@ -6,3 +6,6 @@ Smooth tiles are finishing surfaces: catalog placement on their upper face or re
 
 ## 0.11.0 — Individual removal
 Left-click intercepts vanilla mining for assemblies and legacy multipart bricks. Server raycast selects one piece, verifies permissions and removes all its UUID fragments, returning one item in survival. Empty-hand right click remains available. Gold selection outline replaces whole-section outline. Ordinary blocks keep vanilla mining. Explosion/commands remain whole-cell operations. In-game verification pending.
+
+## 0.12.0 — Vehicles experimental
+Creative-only assembler: select two opposite block corners, then click clear ground to spawn a driveable copy (original preserved). Shift-click resets. Requires 4 wheels, engine and seat; face-connected parts; up to 12×6×12 blocks and 2048 parts. Right-click vehicle to ride, WASD to drive, Shift to dismount, owner creative sneak-right-click empty vehicle to discard. Server-authoritative movement with gravity and conservative box collision; no real wheel physics or suspension yet. Vehicle parts use the existing construction engine. No survival conversion.

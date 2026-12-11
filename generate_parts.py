@@ -84,3 +84,26 @@ for e in m['elements'][1:]:e['faces']['up']={'texture':'#logo','uv':[0,0,16,16]}
 put(str(p.relative_to(root)),m)
 
 put('assets/bego/models/item/brick.json',{'parent':'bego:block/brick','display':{'gui':gui_transform(4,2,4)}})
+
+# Mechanical parts, using original Bego plastic materials.
+for name,w,d,h in [('wheel',2,4,8),('engine',4,4,5),('seat',3,3,4),('axle',1,6,2),('chassis',4,8,2)]:
+ x,z=8-w,8-d
+ els=[box([x,0,z],[x+2*w,h,z+2*d])]
+ if name=='wheel':
+  els=[]
+  for j in range(8):
+   inset=max(0,abs(j-3.5)-1.5)
+   els.append(box([x,j,z+inset],[x+2*w,j+1,z+2*d-inset]))
+ if name=='engine':
+  els=[box([x,0,z],[x+2*w,h-1,z+2*d])]
+  for i in range(3):els.append(box([x+i*2+1,h-1,z+1],[x+i*2+2,h,z+2*d-1]))
+ if name=='seat':
+  els=[box([x,0,z],[x+2*w,2,z+2*d]),box([x,2,z],[x+2*w,h,z+2])]
+ if name=='axle':
+  els=[box([x,0,z],[x+2*w,h,z+2*d])]
+ color={'wheel':'black','engine':'gray','seat':'blue','axle':'light_gray','chassis':'gray'}[name]
+ put(f'assets/bego/models/block/{name}.json',{'textures':{'all':f'bego:block/{color}_plastic','particle':f'bego:block/{color}_plastic','logo':f'bego:block/{color}_logo'},'elements':els})
+ put(f'assets/bego/models/item/{name}.json',{'parent':f'bego:block/{name}','display':{'gui':gui_transform(w,d,h)}})
+ put(f'assets/bego/blockstates/{name}.json',{'variants':{f'facing={di}':{'model':f'bego:block/{name}','y':a} for di,a in [('north',0),('east',90),('south',180),('west',270)]}})
+ put(f'data/bego/loot_table/blocks/{name}.json',{'type':'minecraft:block','pools':[{'rolls':1,'entries':[{'type':'minecraft:item','name':f'bego:{name}'}],'conditions':[{'condition':'minecraft:survives_explosion'}]}]})
+put('assets/bego/models/item/vehicle_tool.json',{'parent':'minecraft:item/handheld','textures':{'layer0':'minecraft:item/iron_hoe'}})

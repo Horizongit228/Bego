@@ -21,6 +21,13 @@ public class BegoClient implements ClientModInitializer {
  private boolean cachedValid;
  private java.util.List<net.minecraft.util.math.Box> previewBoxes=java.util.List.of();
  public void onInitializeClient(){
+  net.minecraft.client.render.entity.EntityRendererFactories.register(Bego.VEHICLE,VehicleRenderer::new);
+  ClientTickEvents.END_CLIENT_TICK.register(c->{
+   if(c.player!=null&&c.player.getVehicle() instanceof VehicleEntity&&ClientPlayNetworking.canSend(VehicleNetwork.Input.ID)){
+    int bits=0;if(c.options.forwardKey.isPressed())bits|=1;if(c.options.backKey.isPressed())bits|=2;if(c.options.leftKey.isPressed())bits|=4;if(c.options.rightKey.isPressed())bits|=8;
+    ClientPlayNetworking.send(new VehicleNetwork.Input(bits));
+   }
+  });
   BlockEntityRendererFactories.register(Bego.ASSEMBLY_TYPE,context->(a,t,m,v,light,overlay)->{
    int illumination=light;
    if(a.getWorld()!=null){

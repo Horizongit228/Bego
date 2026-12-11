@@ -7,6 +7,7 @@ import net.minecraft.registry.*;
 import net.minecraft.util.Identifier;
 public class Bego implements ModInitializer {
  public static Block ASSEMBLY;
+ public static net.minecraft.entity.EntityType<VehicleEntity> VEHICLE;
  public static net.minecraft.block.entity.BlockEntityType<Assembly> ASSEMBLY_TYPE;
  public void onInitialize() {
   ASSEMBLY=Registry.register(Registries.BLOCK,Identifier.of("bego","assembly"),new AssemblyBlock(AbstractBlock.Settings.create().strength(.5f).nonOpaque().dynamicBounds()));
@@ -15,6 +16,8 @@ public class Bego implements ModInitializer {
   net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(BuildEngine::use);
   net.fabricmc.fabric.api.event.player.AttackBlockCallback.EVENT.register(PartRemoval::attack);
   Parts.register();
+  VEHICLE=Registry.register(Registries.ENTITY_TYPE,Identifier.of("bego","vehicle"),net.minecraft.entity.EntityType.Builder.create(VehicleEntity::new,net.minecraft.entity.SpawnGroup.MISC).dimensions(1f,1f).maxTrackingRange(16).trackingTickInterval(1).build("bego:vehicle"));
+  VehicleNetwork.init();VehicleTool.init();VehicleParts.register();
   Identifier id = Identifier.of("bego","brick");
   Block brick = Registry.register(Registries.BLOCK,id,new ConstructionBlock(AbstractBlock.Settings.create().strength(0.5f).nonOpaque()));
   Item item = Registry.register(Registries.ITEM,id,new BlockItem(brick,new Item.Settings()));
